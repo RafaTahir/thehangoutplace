@@ -30,7 +30,7 @@ function courseRandom(seed) {
   }
 }
 
-export function createDrive(stage, hud, finish, seed) {
+export function createDrive(stage, hud, finish, seed, sound = () => {}) {
   const random = courseRandom(seed)
   let targetLane = 1
   let x = 0
@@ -78,6 +78,7 @@ export function createDrive(stage, hud, finish, seed) {
       }
       else if (!invincible) {
         if (time >= 10) lives--
+        sound(time < 10 ? 184 : 91, .085, 'sawtooth')
         invincible = 1.35
         signal = time < 10 ? 'Shield absorbed hit' : 'Hull hit'
         signalAt = time
@@ -92,12 +93,18 @@ export function createDrive(stage, hud, finish, seed) {
   }
   function render() {
     const s = stage.shape
-    stage.view(x * 0.13, 5.3, 12.5, x * 0.08, 0.7, -8, 52, 1.0)
+    stage.view(x * .28, 3.84, 10.78, x * .14, .52, -5.25, 51, 1.0)
     // Haze, silhouettes and horizontal light bars create an unfolding outrun horizon.
-    s('ball', '#ff5a88', 0, 11.2, -65, 13, 13, 3, 0, 0, 0, true)
-    for (let j = 0; j < 4; j++) s('box', '#291733', 0, 7.2 + j * 0.85, -62.9, 14, 0.33 - j * .04, .13, 0, 0, 0, true)
-    s('box', '#1c1229', 0, -0.46, -34, 165, .6, 107)
-    for (let i = 0; i < 11; i++) {
+    if (!stage.model?.('night-last-light', 0, 13, -88, 1, 1, 1)) {
+      s('ball', '#ffab80', 0, 11.2, -65, 13, 13, 3, 0, 0, 0, true)
+      for (let j = 0; j < 4; j++) s('box', '#291733', 0, 7.2 + j * .85, -62.9, 14, .33 - j * .04, .13, 0, 0, 0, true)
+    }
+    // A continuous matte city apron holds the dusk horizon on both sides of the viaduct.
+    s('box', '#171b29', 0, -.365, -70, 410, .40, 390, 0, 0, 0, true)
+    const cityZ = (road % 47.5) - 19
+    const cityReady = stage.model?.('night-skyline', 0, 0, cityZ, 1, 1, 1)
+    if (cityReady) stage.model('night-skyline', 0, 0, cityZ - 47.5, 1, 1, 1)
+    if (!cityReady) for (let i = 0; i < 11; i++) {
       for (const side of [-1, 1]) {
         const seed = i * 19 + (side + 1) * 7
         const z = 4 - i * 5.8 + ((road * .22) % 5.8)
@@ -107,21 +114,27 @@ export function createDrive(stage, hud, finish, seed) {
         s('box', i % 3 ? '#8c4b93' : '#42b9b8', bx - side * 1.17, h * .6, z + .28, .05, h * .57, .08, 0, 0, 0, true)
       }
     }
-    s('box', '#282037', 0, -.12, -30, 8.8, .28, 100)
-    // Passing roadside marker lights give the driver a closer speed reference.
-    for (let i = 0; i < 5; i++) {
-      const z = 6 - i * 11 + (road % 11)
-      for (const side of [-1, 1]) {
-        s('box', '#39364e', side * 4.73, .42, z, .13, .84, .22)
-        s('box', side < 0 ? '#58decf' : '#ff739b', side * 4.73, .81, z, .14, .16, .23, 0, 0, 0, true)
+    const firstSegment = (road % 24) + 1
+    const highwayReady = stage.model?.('night-expressway', 0, 0, firstSegment, 1, 1, 1)
+    if (highwayReady) {
+      for (let i = 1; i <= 4; i++) stage.model('night-expressway', 0, 0, firstSegment - i * 24, 1, 1, 1)
+    } else {
+      s('box', '#282037', 0, -.12, -30, 8.8, .28, 100)
+      // Passing roadside marker lights give the driver a closer speed reference.
+      for (let i = 0; i < 5; i++) {
+        const z = 6 - i * 11 + (road % 11)
+        for (const side of [-1, 1]) {
+          s('box', '#39364e', side * 4.73, .42, z, .13, .84, .22)
+          s('box', side < 0 ? '#58decf' : '#ff739b', side * 4.73, .81, z, .14, .16, .23, 0, 0, 0, true)
+        }
       }
-    }
-    for (const side of [-1, 1]) {
-      s('box', '#ff428f', side * 4.36, .04, -30, .10, .05, 100, 0, 0, 0, true)
-      s('box', '#296884', side * 5.4, -.10, -30, .12, .05, 100, 0, 0, 0, true)
-      for (let j = 0; j < 13; j++) {
-        const z = 7 - j * 5.9 + (road % 5.9)
-        s('box', '#7672ae', side * 1.32, .035, z, .08, .03, 2.8, 0, 0, 0, true)
+      for (const side of [-1, 1]) {
+        s('box', '#ff428f', side * 4.36, .04, -30, .10, .05, 100, 0, 0, 0, true)
+        s('box', '#296884', side * 5.4, -.10, -30, .12, .05, 100, 0, 0, 0, true)
+        for (let j = 0; j < 13; j++) {
+          const z = 7 - j * 5.9 + (road % 5.9)
+          s('box', '#7672ae', side * 1.32, .035, z, .08, .03, 2.8, 0, 0, 0, true)
+        }
       }
     }
     for (const item of objects) {
@@ -129,7 +142,7 @@ export function createDrive(stage, hud, finish, seed) {
       if (item.coin) {
         s('ring', '#6fffe1', item.x, 1.06 + .13 * Math.sin(time * 4), item.z, 1.15, 1.15, 1.15, 0, Math.sin(time * 2) * .65, 0, true)
         s('crystal', '#dcfff3', item.x, 1.06, item.z, .33, .56, .33, 0, time * 3, 0, true)
-      } else {
+      } else if (!stage.model?.('night-barrier', item.x, 0, item.z, 1, 1, 1)) {
         s('box', '#c13951', item.x, .57, item.z, 1.76, 1.14, 1.08)
         s('box', '#ff825c', item.x, 1.14, item.z, 1.89, .11, 1.15, 0, 0, 0, true)
         for (const side of [-1, 1]) s('box', '#ffe6a6', item.x + side * .39, .66, item.z + .553, .17, .58, .04, 0, 0, -.52, true)
@@ -143,6 +156,9 @@ export function createDrive(stage, hud, finish, seed) {
       for (const side of [-1, 1]) s('crystal', color, signalX + side * (.62 + burstAge * 2), .74 + burstAge, PLAYER_Z + burstAge * 3, .14, .26, .14, 0, 0, side * burstAge * 3, true)
     }
     if (invincible <= 0 || (Math.floor(invincible * 13) % 2 === 0)) {
+      stage.model?.('night-road-light', x, .022, PLAYER_Z, 1, 1, 1, 0, roll * .63, 0)
+      const coupe = stage.model?.('night-coupe', x, .016, PLAYER_Z, 1, 1, 1, 0, roll * .63, roll * .40)
+      if (coupe) return
       s('box', '#824aad', x, .48, PLAYER_Z, 1.54, .45, 2.37, 0, 0, roll)
       s('box', '#e066b5', x, .65, PLAYER_Z + .11, 1.49, .21, 2.05, 0, 0, roll)
       s('box', '#363b67', x, .85, PLAYER_Z + .03, 1.12, .38, 1.06, .13, 0, roll)

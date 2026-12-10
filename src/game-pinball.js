@@ -18,7 +18,7 @@ const SLINGS = [
   [-2.59, .49, -2.15, 1.82], [2.59, .49, 2.15, 1.82],
 ]
 
-export function createPinball(stage, hud, finish) {
+export function createPinball(stage, hud, finish, _seed, sound = () => {}) {
   const ball = { x: 2.43, z: 2.35, vx: 0, vz: 0 }
   const flippers = [-1, 1].map(side => ({ side, angle: .40, omega: 0, pressedUntil: 0 }))
   const trail = []
@@ -26,16 +26,21 @@ export function createPinball(stage, hud, finish) {
   const flashes = BEACONS.map(() => 0)
   let time = 0, score = 0, serves = 1, launchAt = .85, lastAward = -2, lastTrail = 0
   let feedback = '', feedbackUntil = 0
+  let lastFlipSound = -1
 
-  function launch() {
+  function launch(aim = 0) {
     launchAt = null
-    ball.vx = -2.62 + Math.sin(serves * .91) * .28
+    ball.vx = -2.62 + aim * .80 + Math.sin(serves * .91) * .28
     ball.vz = -11.10
     trail.length = 0
   }
   function press(side) {
+    if (time - lastFlipSound > .08) {
+      sound(side < 0 ? 120 : 157, .035, 'triangle')
+      lastFlipSound = time
+    }
     flippers[side < 0 ? 0 : 1].pressedUntil = time + .20
-    if (launchAt !== null && launchAt - time < .65) launch()
+    if (launchAt !== null) launch(side)
   }
   function flipperTip(f) {
     return [f.side * (1.81 - FLIPPER_LENGTH * Math.cos(f.angle)), PIVOT_Z + FLIPPER_LENGTH * Math.sin(f.angle)]
@@ -76,6 +81,7 @@ export function createPinball(stage, hud, finish) {
     lastAward = time
     lit.add(index)
     const bonus = lit.size === BEACONS.length
+    sound(bonus ? 990 : [420, 560, 715][index], bonus ? .16 : .075, 'sine')
     score = Math.min(6000, score + (bonus ? 125 : 25))
     feedback = bonus ? 'Rooftop lit! +125' : 'Beacon +25'
     feedbackUntil = time + .76
@@ -127,13 +133,34 @@ export function createPinball(stage, hud, finish) {
       if (trail.length > 5) trail.shift()
       lastTrail = time
     }
-    const detail = time < feedbackUntil ? feedback : 'Ball ' + serves + ' · ' + lit.size + '/3 lit'
+    const detail = launchAt !== null ? 'Choose a flipper to aim your serve' : time < feedbackUntil ? feedback : 'Ball ' + serves + ' · ' + lit.size + '/3 lit'
     hud(score, detail + '  ·  ' + Math.max(0, Math.ceil(DURATION - time)) + 's')
     if (time >= DURATION - 1e-8) finish(score)
   }
   function render() {
     const s = stage.shape
-    stage.view(0, 11.7, 6.4, 0, 0, -.10, 46, .81)
+    stage.view(0, 11.4, 6.65, 0, .04, -.05, 46, .81)
+    if (stage.model?.('roof-board', 0, 0, 0, 1, 1, 1)) {
+      if (!stage.model('roof-terrace', 0, 0, 0, 1, 1, 1)) s('box', '#303038', 0, -.82, 0, 13, .65, 15)
+      for (let i = 0; i < BEACONS.length; i++) {
+        const b = BEACONS[i], hit = flashes[i] > time
+        const capY = .37 + (hit ? .055 : 0)
+        if (!stage.model('roof-pop-' + i, b.x, capY, b.z, 1, 1, 1)) s('disc', b.color, b.x, capY, b.z, .96, .23, .96)
+        if (hit || lit.has(i)) s('ring', b.color, b.x, capY + .172, b.z, .96, .96, .16, Math.PI / 2, 0, 0, true)
+        s('disc', lit.has(i) || hit ? '#ffdc89' : '#60513a', (i - 1) * .48, .085, -3.69, .21, .021, .21, 0, 0, 0, lit.has(i))
+      }
+      for (const f of flippers) {
+        const x = f.side * 1.81, angle = f.side < 0 ? -f.angle : Math.PI + f.angle
+        const loaded = stage.model(f.side < 0 ? 'roof-paddle-coral' : 'roof-paddle-mint', x, .266, PIVOT_Z, 1, 1, 1, 0, angle, 0)
+        if (!loaded) {
+          const [tx, tz] = flipperTip(f)
+          s('box', '#eee6d2', (x + tx) / 2, .266, (PIVOT_Z + tz) / 2, FLIPPER_LENGTH, .22, .28, 0, angle, 0)
+        }
+      }
+      s('disc', '#342d36', ball.x + .048, .09, ball.z + .062, .43, .010, .36)
+      if (!stage.model('roof-ball', ball.x, .285, ball.z, 1, 1, 1)) s('ball', '#fff6e2', ball.x, .285, ball.z, .41, .41, .41)
+      return
+    }
     const bar = (x1, z1, x2, z2, color, y, width, height, glow = false) => {
       const dx = x2 - x1, dz = z2 - z1
       s('box', color, (x1 + x2) / 2, y, (z1 + z2) / 2, Math.hypot(dx, dz), height, width, 0, -Math.atan2(dz, dx), 0, glow)
