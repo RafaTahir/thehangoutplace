@@ -1,0 +1,46 @@
+# The Hang Out Place
+
+[Play the arcade](https://the-hang-out-place.vercel.app)
+
+A browser arcade where you can walk between three original 3D cabinets, post a personal best, and challenge friends inside an invite-only club. The public floor opens without an account. The guest pass is stored in the browser, so returning players can keep their name, memberships, and scores on the same device.
+
+| Cabinet | How to play |
+| --- | --- |
+| **Night Drive** | Dodge traffic and collect tokens. Use the arrow keys or tap either side of the road to steer. |
+| **Orbit Break** | Tap orbiting drones to build a combo. Keyboard players aim with the arrows and fire with Space. |
+| **Stack Attack** | Tap or press Space to drop a moving floor. The surviving overlap becomes the foundation for the next one. |
+
+Choose **Explore in 3D** to walk through the Godot arcade and launch a cabinet. The games are also available directly from the home screen, with WebGL rendering and a projected Canvas fallback.
+
+## Play with friends
+
+1. Open **Player pass** to set the name that appears on your scores.
+2. Open **Private clubs**, create a club, and copy its invite link. Anyone holding the link can join.
+3. Play a cabinet while the club name appears above the floor. Club scores have their own leaderboard.
+4. After a ranked club run, choose **Challenge a friend**. The recipient can join and play the same cabinet against that exact score.
+
+## How scores work
+
+Supabase Postgres stores guest identities, memberships, games, and runs. The browser starts a run through an RPC and submits its result using the returned run ID. Database functions verify ownership, club membership, elapsed-time score bounds, and whether the run has already been scored. Finishing a run twice counts once. These are lightweight checks for a casual arcade; the simulation takes place in the browser.
+
+Leaderboards rank each player's best completed score for a cabinet and scope, with shared ranks for ties. Supabase Realtime sends a game revision when rankings change. Clients fetch authorized rows for their selected board. The public change feed contains no player data or club invite codes.
+
+## Run locally
+
+Use Node.js 22 and run:
+
+```sh
+npm ci
+npm run dev
+```
+
+`npm run build` produces the static site in `dist/`. The checked-in Supabase configuration contains the public browser key and project URL. For a separate backend, apply the SQL migrations under `supabase/migrations` in timestamp order to a fresh Supabase project and point `src/club-config.js` at its URL and publishable key.
+
+## Game and art sources
+
+- `godot/` contains the walkable arcade project. Its web export loads on demand.
+- `art/night-drive.blend` is the editable Blender cabinet scene. `scripts/build-arcade-art.py` generates its artwork.
+- `src/game-*.js` contains the original cabinet simulations and shared rendering code.
+
+Built for Supabase Builder Day, Singapore.
+
