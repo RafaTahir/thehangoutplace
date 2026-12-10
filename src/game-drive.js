@@ -1,6 +1,24 @@
 const LANES = [-2.65, 0, 2.65]
 const PLAYER_Z = 3.8
 const CITY_PALETTE = ['#211c3e', '#161c37', '#301d3e']
+export const NIGHT_DRIVE_SECONDS = 42
+
+export function createDriveRaceClock(epoch, step) {
+  const ticksPerSecond = 60
+  let completed = 0
+  let stopped = false
+  return now => {
+    const elapsed = Math.max(0, Math.min(NIGHT_DRIVE_SECONDS, (now - epoch) / 1000))
+    const due = Math.floor(elapsed * ticksPerSecond)
+    // The absolute tick count preserves course timing at low FPS and bounds
+    // the amount of catch-up work after a suspended tab returns.
+    while (!stopped && completed < due) {
+      const before = completed / ticksPerSecond
+      completed++
+      stopped = step(completed / ticksPerSecond - before) === false
+    }
+  }
+}
 
 function courseRandom(seed) {
   if (seed == null) return Math.random
@@ -28,7 +46,7 @@ export function createDrive(stage, hud, finish, seed) {
   const score = () => Math.floor(time * 14) + coins * 45
   function steer(direction) { targetLane = Math.max(0, Math.min(2, targetLane + direction)) }
   function update(dt) {
-    time = Math.min(42, time + dt)
+    time = Math.min(NIGHT_DRIVE_SECONDS, time + dt)
     const speed = 15.5 + time * 0.12
     road += speed * dt
     invincible = Math.max(0, invincible - dt)
@@ -57,8 +75,8 @@ export function createDrive(stage, hud, finish, seed) {
     }
     while (objects.length && objects[0].z > 11) objects.shift()
     const hull = time < 10 ? 'Shield ' + Math.ceil(10 - time) + 's' : 'Hull ' + lives + '/3'
-    hud(score(), hull + '  ·  ' + Math.ceil(42 - time) + 's')
-    if (!lives || time >= 42) finish(score())
+    hud(score(), hull + '  ·  ' + Math.ceil(NIGHT_DRIVE_SECONDS - time) + 's')
+    if (!lives || time >= NIGHT_DRIVE_SECONDS) finish(score())
   }
   function render() {
     const s = stage.shape

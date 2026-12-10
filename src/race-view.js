@@ -157,7 +157,8 @@ export function startRaceView({ container, room, raceId = null, onClose, onPlay,
         launched = true
         remember({ launched: true })
         cancelTimer()
-        onPlay({ run: pendingRun.run, seed: pendingRun.seed, raceId: id })
+        const raceStartTime = Date.parse(pendingRun.startsAt) - timeOffset
+        onPlay({ run: pendingRun.run, seed: pendingRun.seed, raceId: id, raceStartTime })
         return
       }
       remember({ launched: true })
