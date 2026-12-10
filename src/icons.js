@@ -1,4 +1,7 @@
 const paths = {
+  pinball: '<circle cx="15.5" cy="6" r="3"/><path d="m4 15 7-3a2 2 0 0 1 2 3l-6 5a3 3 0 1 1-3-5Z"/>',
+  mountain: '<path d="m2 19 8-15 5 9 2-3 5 9H2Zm5-9 3 2 3-2"/>',
+  pulse: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3"/>',
   arcade:
     '<path d="M7 3h10l2 9-2 2 2 7H5l2-7-2-2 2-9Z"/><path d="M8 6h8l1 5H7l1-5Zm-1 9h10M9 18h2"/>',
   cup: '<path d="M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v6m-4 2h8m-6-2h4"/>',

@@ -85,8 +85,8 @@ function cabinetCard(g, i) {
 <div class="card-art" data-art="${g.id}"></div><div class="card-info"><div><small class="genre"><i></i>${g.genre}</small><h3>${g.title}</h3></div><span class="circle-action">${icon("diagonal", 19)}</span></div></button>`;
 }
 function floor() {
-  return `<main class="wrap">${scopePill()}<section class="hero"><div class="hero-art" data-art="hero"></div><div class="hero-shade"></div><div class="hero-copy"><div class="eyebrow hero-kicker"><span class="beam"></span> AFTER-HOURS ARCADE</div><h1>THE HANG<br><em>OUT PLACE.</em></h1><p>Play three 3D cabinets, chase high scores, and challenge friends in your own private club.</p><div class="actions">${btn("play:drive", "Play Night Drive", "play")}${btn("walk", "Explore in 3D", "arcade", "secondary")}</div></div><div class="hero-caption"><i></i> FEATURED CABINET <b>NIGHT DRIVE</b></div></section>
-<section class="floor-section"><div class="section-head"><div><div class="eyebrow"><span class="beam"></span> THE LINEUP</div><h2>ARCADE FLOOR<span>.</span></h2></div><span class="count-label"><i></i> 03 CABINETS</span></div><div class="cab-grid">${cabinets.map(cabinetCard).join("")}</div></section></main>`;
+  return `<main class="wrap">${scopePill()}<section class="hero"><div class="hero-art" data-art="hero"></div><div class="hero-shade"></div><div class="hero-copy"><div class="eyebrow hero-kicker"><span class="beam"></span> AFTER-HOURS ARCADE</div><h1>THE HANG<br><em>OUT PLACE.</em></h1><p>Play six 3D cabinets, chase high scores, and challenge friends in your own private club.</p><div class="actions">${btn("play:drive", "Play Night Drive", "play")}${btn("walk", "Explore in 3D", "arcade", "secondary")}</div></div><div class="hero-caption"><i></i> FEATURED CABINET <b>NIGHT DRIVE</b></div></section>
+<section class="floor-section"><div class="section-head"><div><div class="eyebrow"><span class="beam"></span> THE LINEUP</div><h2>ARCADE FLOOR<span>.</span></h2></div><span class="count-label"><i></i> ${String(cabinets.length).padStart(2, "0")} CABINETS</span></div><div class="cab-grid">${cabinets.map(cabinetCard).join("")}</div></section></main>`;
 }
 function boardView() {
   return `<main class="wrap subpage">${scopePill()}<div class="eyebrow"><span class="beam"></span> ${room ? "PRIVATE CLUB" : "PUBLIC ARCADE"}</div>
@@ -229,7 +229,7 @@ async function openRace(raceId = null) {
     "race",
   );
   const container = portal.querySelector(".race-host");
-  void import("./games.js").catch(() => {});
+  void import("./games.js").then(engine => engine.prepareCabinet("drive")).catch(() => {});
   try {
     const { startRaceView } = await import("./race-view.js");
     if (version !== modalVersion) return;
@@ -314,25 +314,26 @@ async function openFloor() {
       container.innerHTML = `<div class="empty"><h3>Couldn’t open the 3D floor.</h3><p>${esc(err.message)}</p>${btn("close", "Back to cabinets", "arrow")}</div>`;
   }
 }
-function cue(note = 320) {
+function cue(note = 320, duration = .13, wave = "triangle") {
   if (!audioEnabled) return;
   try {
     audioCtx ??= new AudioContext();
     audioCtx.resume();
     const osc = audioCtx.createOscillator(),
       gain = audioCtx.createGain();
-    osc.type = "triangle";
+    osc.type = wave;
     osc.frequency.value = note;
     osc.connect(gain);
     gain.connect(audioCtx.destination);
     gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.13);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
     osc.start();
-    osc.stop(audioCtx.currentTime + 0.14);
+    osc.stop(audioCtx.currentTime + duration + .01);
   } catch {}
 }
 function openGame(id) {
   if (!byId[id]) return;
+  void import("./games.js").then(engine => engine.prepareCabinet(id)).catch(() => {});
   modalVersion++;
   endGame?.();
   endGame = null;
@@ -375,6 +376,10 @@ async function startRun(id, practice = false, race = null) {
   let run, engine;
   try {
     engine = await import("./games.js");
+    if (!race) {
+      if (status) status.textContent = "Preparing 3D artwork…";
+      await Promise.race([engine.prepareCabinet(id), new Promise(resolve => setTimeout(resolve, 4500))]);
+    }
   } catch (e) {
     if (version !== modalVersion) return;
     const feedback = `The game files couldn’t load. Check your connection and refresh the arcade. <button class="link-btn" data-act="reload:${id}">Refresh arcade</button>`;
@@ -412,10 +417,11 @@ async function startRun(id, practice = false, race = null) {
       canvas,
       seed: race?.seed,
       raceStartTime: race?.raceStartTime,
+      onCue: cue,
       onHud: ({ score, detail }) => {
         if (version !== modalVersion) return;
         if (
-          score > previousScore &&
+          id !== "gates" && id !== "pinball" && score > previousScore &&
           (id !== "drive" || score - previousScore >= 45)
         ) {
           cue(id === "orbit" ? 760 : id === "stack" ? 500 : 620);
@@ -850,6 +856,7 @@ route();
   try {
     const reopen = sessionStorage.getItem("hop.reopen-cabinet");
     sessionStorage.removeItem("hop.reopen-cabinet");
-    if (!modalType && byId[reopen]) openGame(reopen);
+    const requested = reopen || (!invite && new URLSearchParams(location.search).get("play"));
+    if (!modalType && Object.hasOwn(byId, requested)) openGame(requested);
   } catch {}
 })();

@@ -490,6 +490,7 @@ footer img {
 }
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   padding: 8px;
   border-bottom: 1px solid var(--line);
@@ -1050,13 +1051,15 @@ output {
     grid-template-columns: 1fr;
   }
   .tabs {
-    overflow-x: auto;
-    gap: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
   }
   .tab {
     font-size: 12px;
-    white-space: nowrap;
-    padding: 8px;
+    justify-content: center;
+    min-height: 38px;
+    padding: 5px 2px;
   }
   .tab svg {
     width: 14px;

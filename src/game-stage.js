@@ -64,6 +64,8 @@ export function createStage(canvas, background, haze) {
   }
   let height = 1
   let used = 0
+  let frameSampleStarted = 0
+  let frameSamples = 0
   let currentSky
   let loadedSky
   let alive = true
@@ -141,6 +143,26 @@ export function createStage(canvas, background, haze) {
   }
   function begin() {
     models.begin()
+    if (renderer) {
+      const now = performance.now()
+      if (!frameSampleStarted || document.hidden || now - frameSampleStarted > 3000) {
+        frameSampleStarted = now
+        frameSamples = 0
+      }
+      frameSamples++
+      const elapsed = now - frameSampleStarted
+      if (elapsed >= 1400) {
+        const frameRate = 1000 * frameSamples / elapsed
+        const scale = renderer.getPixelRatio()
+        if (frameRate < 26 && scale > .78) {
+          renderer.setPixelRatio(Math.max(.78, scale * .82))
+        } else if (frameRate < 15 && scale <= .78) {
+          renderer.shadowMap.enabled = false
+        }
+        frameSampleStarted = now
+        frameSamples = 0
+      }
+    }
     const w = Math.max(1, Math.round(canvas.clientWidth || canvas.width))
     const h = Math.max(1, Math.round(canvas.clientHeight || canvas.height))
     if (width !== w || height !== h) {
@@ -168,8 +190,9 @@ export function createStage(canvas, background, haze) {
     const t = -camera.position.z / projector.z
     return { x: camera.position.x + t * projector.x, y: camera.position.y + t * projector.y }
   }
-  function sky(id) {
+  function sky(id, yaw = 0) {
     if (!renderer) return false
+    scene.backgroundRotation.y = yaw
     if (currentSky === id) return loadedSky === id
     currentSky = id
     if (!skies.has(id)) {
@@ -205,6 +228,7 @@ export function createStage(canvas, background, haze) {
       Object.values(geometries).forEach(g => g.dispose())
       materials.forEach(m => m.dispose())
       renderer?.dispose()
+      renderer?.forceContextLoss()
       if (surface !== canvas) surface.remove()
     },
   }

@@ -2,13 +2,16 @@
 
 [Play the arcade](https://the-hang-out-place.vercel.app)
 
-A browser arcade where you can walk between three original 3D cabinets, post a personal best, and challenge friends inside an invite-only club. The public floor opens without an account. The guest pass is stored in the browser, so returning players can keep their name, memberships, and scores on the same device.
+A browser arcade where you can walk between six 3D cabinets, post a personal best, and challenge friends inside an invite-only club. The public floor opens without an account. The guest pass is stored in the browser, so returning players can keep their name, memberships, and scores on the same device.
 
 | Cabinet | How to play |
 | --- | --- |
 | **Night Drive** | Dodge traffic and collect tokens. Use the arrow keys or tap either side of the road to steer. |
 | **Orbit Break** | Tap orbiting drones to build a combo. Keyboard players aim with the arrows and fire with Space. |
 | **Stack Attack** | Tap or press Space to drop a moving floor. The surviving overlap becomes the foundation for the next one. |
+| **Rooftop Pinball** | Tap each side to flip. Light all three bumpers for a bonus. |
+| **Alpine Slalom** | Carve between sixteen gates. Clean consecutive passes and center lines earn extra points. |
+| **Pulse Gates** | Tap when the moving cyan ring meets the amber sights on your ship. A perfect pulse earns 100 points. |
 
 Choose **Explore in 3D** to walk through the Godot arcade and launch a cabinet. The games are also available directly from the home screen, with WebGL rendering and a projected Canvas fallback.
 
@@ -45,6 +48,9 @@ npm run dev
 - `godot/` contains the walkable arcade project. Its web export loads on demand.
 - `art/night-drive.blend` is the editable Blender cabinet scene. `scripts/build-arcade-art.py` generates its artwork.
 - `src/game-*.js` contains the original cabinet simulations and shared rendering code.
+- `public/models/` holds the playable glTF models. The scripts in `scripts/` generate the arcade’s original models and artwork.
+- Metallic surfaces use the [Studio Small 09 environment map from Poly Haven](https://polyhaven.com/a/studio_small_09), distributed under [CC0](https://polyhaven.com/license).
+- Alpine Slalom uses the [Lago d’Isola winter panorama from Poly Haven](https://polyhaven.com/a/lago_disola) under the same license.
 
 Built for Supabase Builder Day, Singapore.
 

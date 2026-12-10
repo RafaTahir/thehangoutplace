@@ -2,7 +2,7 @@ export const cabinets = [
   {
     id: "drive",
     title: "Night Drive",
-    genre: "Endless racer",
+    genre: "Neon sprint",
     cover: "Midnight Expressway",
     accent: "#ff693d",
     icon: "wheel",
@@ -18,7 +18,7 @@ export const cabinets = [
     icon: "cross",
     desc: "Track the orbiting drones and take your shot before the clock runs out.",
     controls:
-      "Tap or click a drone. On keyboard, aim with the arrows and fire with Space.",
+      "Tap a drone to shoot. On keyboard, aim with the arrows and hold Space to fire.",
   },
   {
     id: "stack",
@@ -29,6 +29,24 @@ export const cabinets = [
     icon: "layers",
     desc: "Drop each moving floor onto the last. Perfect alignment keeps your tower growing.",
     controls: "Tap the playfield or press Space to drop a floor.",
+  },
+  {
+    id: "pinball", title: "Rooftop Pinball", genre: "Pinball",
+    cover: "Midnight Rooftop", accent: "#ff8a93", icon: "pinball",
+    desc: "Keep the silver ball in play above the city. Every bumper scores 25. Light all three for a 100-point bonus.",
+    controls: "Tap either half or press ← and → for the flippers. Space flips both.",
+  },
+  {
+    id: "slalom", title: "Alpine Slalom", genre: "Downhill skiing",
+    cover: "Alpine Run", accent: "#8de2ff", icon: "mountain",
+    desc: "Carve through sixteen gates. Take the center line and string clean passes together to build your score.",
+    controls: "Hold ← and → or A and D to carve. On touch, tap or drag to steer.",
+  },
+  {
+    id: "gates", title: "Pulse Gates", genre: "Rhythm flight",
+    cover: "Photon Tunnel", accent: "#ffd18b", icon: "pulse",
+    desc: "Send a pulse as the cyan ring meets the amber target. A perfect pulse earns 100 points.",
+    controls: "Tap the playfield or press Space when the two rings line up.",
   },
 ];
 export const byId = Object.fromEntries(

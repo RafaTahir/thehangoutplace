@@ -2,15 +2,37 @@ import { createStage } from './game-stage.js'
 import { createDrive, createDriveRaceClock, NIGHT_DRIVE_SECONDS } from './game-drive.js'
 import { createOrbit } from './game-orbit.js'
 import { createStack } from './game-stack.js'
+import { createPinball } from './game-pinball.js'
+import { createSlalom } from './game-slalom.js'
+import { createGates } from './game-gates.js'
+import { loadModel } from './game-models.js'
+import { loadStudioLight } from './game-lighting.js'
+
+const artwork = {
+  drive: ['night-coupe','night-barrier','night-expressway','night-skyline','night-last-light','night-road-light'],
+  pinball: ['roof-board','roof-ball','roof-terrace','roof-paddle-coral','roof-paddle-mint','roof-pop-0','roof-pop-1','roof-pop-2'],
+  orbit: ['orbit-aurelia','orbit-deep-field','orbit-manta','orbit-surveyor','orbit-trident'],
+  stack: ['stack-plinth','stack-skyline','stack-floor-lilac','stack-floor-jade','stack-floor-amber','stack-floor-rose'],
+  slalom: ['slalom-skier','slalom-massif','slalom-lodge','slalom-boulder','slalom-fir-a','slalom-fir-b','slalom-piste','slalom-gate-blue','slalom-gate-red'],
+  gates: ['pulse-accelerator','pulse-interceptor'],
+}
+
+export function prepareCabinet(id) {
+  if (!artwork[id] || !window.WebGL2RenderingContext) return Promise.resolve()
+  return Promise.all([loadStudioLight(), ...artwork[id].map(name => loadModel(name).ready)])
+}
 
 const cabinets = {
+  pinball: { create: createPinball, background: '#151329', haze: .012 },
+  slalom: { create: createSlalom, background: '#a7cbdb', haze: .009 },
+  gates: { create: createGates, background: '#101530', haze: .012 },
   drive: { create: createDrive, background: '#21142b', haze: .012 },
   orbit: { create: createOrbit, background: '#100f24', haze: .012 },
   stack: { create: createStack, background: '#252138', haze: .024 },
 }
 const gameplayKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Enter', 'KeyA', 'KeyD', 'KeyW', 'KeyS'])
 
-export function startGame({ id, canvas, seed, raceStartTime, onHud = () => {}, onFinish = () => {} }) {
+export function startGame({ id, canvas, seed, raceStartTime, onCue = () => {}, onHud = () => {}, onFinish = () => {} }) {
   const cabinet = cabinets[id]
   if (!cabinet) throw new Error('Unknown arcade cabinet: ' + id)
   const stage = createStage(canvas, cabinet.background, cabinet.haze)
@@ -44,7 +66,7 @@ export function startGame({ id, canvas, seed, raceStartTime, onHud = () => {}, o
     keys.clear()
     onFinish({ score: bounded(value) })
   }
-  const game = cabinet.create(stage, hud, finish, seed)
+  const game = cabinet.create(stage, hud, finish, seed, onCue)
   const fixedStep = id === 'drive' && seed != null
   const raceEpoch = Number.isFinite(raceStartTime) ? raceStartTime : performance.now()
   const runRaceClock = fixedStep && createDriveRaceClock(raceEpoch, dt => {
@@ -61,11 +83,20 @@ export function startGame({ id, canvas, seed, raceStartTime, onHud = () => {}, o
   }
   function tick(now) {
     if (disposed || ended) return
-    const dt = previousTime === undefined ? 0 : Math.min(.085, Math.max(0, (now - previousTime) / 1000))
+    const dt = previousTime === undefined ? 0 : Math.min(.5, Math.max(0, (now - previousTime) / 1000))
     previousTime = now
     stage.begin()
     if (fixedStep) advanceRace(now)
-    else game.update(dt, keys)
+    else {
+      // A slow frame advances in short physics steps so flippers and narrow
+      // timing windows behave consistently on phones. Blur resets previousTime.
+      const steps = Math.max(1, Math.ceil(dt * 60))
+      batchingHud = true
+      for (let i = 0; i < steps && !ended && !disposed; i++) game.update(dt / steps, keys)
+      batchingHud = false
+      if (queuedHud && !disposed) hud(queuedHud.value, queuedHud.detail)
+      queuedHud = undefined
+    }
     if (disposed || ended) return
     game.render()
     stage.end()
