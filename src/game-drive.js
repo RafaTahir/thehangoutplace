@@ -42,6 +42,9 @@ export function createDrive(stage, hud, finish, seed) {
   let coins = 0
   let invincible = 0
   let roll = 0
+  let signal = ''
+  let signalAt = -5
+  let signalX = 0
   const objects = []
   const score = () => Math.floor(time * 14) + coins * 45
   function steer(direction) { targetLane = Math.max(0, Math.min(2, targetLane + direction)) }
@@ -67,15 +70,24 @@ export function createDrive(stage, hud, finish, seed) {
       item.z += speed * dt
       if (item.used || Math.abs(item.z - PLAYER_Z) > 1.35 || Math.abs(item.x - x) > 1.03) continue
       item.used = true
-      if (item.coin) coins++
+      if (item.coin) {
+        coins++
+        signal = 'Ring +45'
+        signalAt = time
+        signalX = x
+      }
       else if (!invincible) {
         if (time >= 10) lives--
         invincible = 1.35
+        signal = time < 10 ? 'Shield absorbed hit' : 'Hull hit'
+        signalAt = time
+        signalX = x
       }
     }
     while (objects.length && objects[0].z > 11) objects.shift()
     const hull = time < 10 ? 'Shield ' + Math.ceil(10 - time) + 's' : 'Hull ' + lives + '/3'
-    hud(score(), hull + '  ·  ' + Math.ceil(NIGHT_DRIVE_SECONDS - time) + 's')
+    const event = time - signalAt < .8 ? signal + '  ·  ' : ''
+    hud(score(), event + hull + '  ·  ' + Math.ceil(NIGHT_DRIVE_SECONDS - time) + 's')
     if (!lives || time >= NIGHT_DRIVE_SECONDS) finish(score())
   }
   function render() {
@@ -96,6 +108,14 @@ export function createDrive(stage, hud, finish, seed) {
       }
     }
     s('box', '#282037', 0, -.12, -30, 8.8, .28, 100)
+    // Passing roadside marker lights give the driver a closer speed reference.
+    for (let i = 0; i < 5; i++) {
+      const z = 6 - i * 11 + (road % 11)
+      for (const side of [-1, 1]) {
+        s('box', '#39364e', side * 4.73, .42, z, .13, .84, .22)
+        s('box', side < 0 ? '#58decf' : '#ff739b', side * 4.73, .81, z, .14, .16, .23, 0, 0, 0, true)
+      }
+    }
     for (const side of [-1, 1]) {
       s('box', '#ff428f', side * 4.36, .04, -30, .10, .05, 100, 0, 0, 0, true)
       s('box', '#296884', side * 5.4, -.10, -30, .12, .05, 100, 0, 0, 0, true)
@@ -114,6 +134,13 @@ export function createDrive(stage, hud, finish, seed) {
         s('box', '#ff825c', item.x, 1.14, item.z, 1.89, .11, 1.15, 0, 0, 0, true)
         for (const side of [-1, 1]) s('box', '#ffe6a6', item.x + side * .39, .66, item.z + .553, .17, .58, .04, 0, 0, -.52, true)
       }
+    }
+    const burstAge = time - signalAt
+    if (burstAge >= 0 && burstAge < .35) {
+      const size = .7 + burstAge * 6.7
+      const color = signal === 'Ring +45' ? '#84ffe5' : '#ffba88'
+      s('ring', color, signalX, .18, PLAYER_Z + burstAge * 2.7, size, size, .32, Math.PI / 2, 0, 0, true)
+      for (const side of [-1, 1]) s('crystal', color, signalX + side * (.62 + burstAge * 2), .74 + burstAge, PLAYER_Z + burstAge * 3, .14, .26, .14, 0, 0, side * burstAge * 3, true)
     }
     if (invincible <= 0 || (Math.floor(invincible * 13) % 2 === 0)) {
       s('box', '#824aad', x, .48, PLAYER_Z, 1.54, .45, 2.37, 0, 0, roll)
