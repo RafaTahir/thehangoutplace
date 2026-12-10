@@ -678,6 +678,14 @@ output {
   background: #281e19;
   font-size: 13px;
 }
+.room-bar > span {
+  min-width: 0;
+  max-width: 100%;
+}
+.room-bar > span b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .room-bar > button {
   color: #ffc2a9;
 }
@@ -1146,6 +1154,13 @@ output {
 .room-actions button:hover {
   color: var(--orange);
 }
+@media (max-width: 350px) {
+  .header-inner nav { gap: 3px; }
+  .header-inner .nav-item {
+    gap: 3px;
+    padding-inline: 1px;
+  }
+}
 .join-poster h2 {
   font: 700 45px/1 var(--display);
   text-transform: uppercase;
@@ -1153,6 +1168,7 @@ output {
 }
 .join-poster p {
   margin: 7px 0 18px;
+  overflow-wrap: anywhere;
 }
 .qr-paper {
   background: #fbf7ed;
