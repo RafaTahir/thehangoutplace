@@ -42,8 +42,8 @@ export function createStack(stage, hud, finish) {
     labelUntil = time + .85
     if (overlap <= 0) {
       scraps.push({ ...slab, born: time, spin: sign })
-      lives--
-      label = 'Miss'
+      if (time >= 10) lives--
+      label = time < 10 ? 'Net caught it' : 'Miss'
       if (!lives) { finish(score); return }
     } else if (Math.abs(delta) < .17) {
       tower.push({ ...slab, [axis]: top[axis] })
@@ -64,7 +64,9 @@ export function createStack(stage, hud, finish) {
     const top = tower.at(-1)
     cameraY += (Math.max(0, top.y - 1.8) - cameraY) * (1 - Math.exp(-4 * dt))
     while (scraps.length && time - scraps[0].born > .78) scraps.shift()
-    hud(score, (time < labelUntil ? label + '  ·  ' : '') + (tower.length - 1) + ' floors  ·  ' + lives + ' lives  ·  ' + Math.ceil(40 - time) + 's')
+    const health = time < 10 ? 'Net ' + Math.ceil(10 - time) + 's' : lives + ' lives'
+    const floors = tower.length - 1
+    hud(score, (time < labelUntil ? label + '  ·  ' : '') + floors + (floors === 1 ? ' floor' : ' floors') + '  ·  ' + health + '  ·  ' + Math.ceil(40 - time) + 's')
     if (time >= 40) finish(score)
   }
   function render() {

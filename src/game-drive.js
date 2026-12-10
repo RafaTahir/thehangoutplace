@@ -39,10 +39,14 @@ export function createDrive(stage, hud, finish) {
       if (item.used || Math.abs(item.z - PLAYER_Z) > 1.35 || Math.abs(item.x - x) > 1.03) continue
       item.used = true
       if (item.coin) coins++
-      else if (!invincible) { lives--; invincible = 1.35 }
+      else if (!invincible) {
+        if (time >= 10) lives--
+        invincible = 1.35
+      }
     }
     while (objects.length && objects[0].z > 11) objects.shift()
-    hud(score(), 'Hull ' + lives + '/3  ·  ' + Math.ceil(42 - time) + 's')
+    const hull = time < 10 ? 'Shield ' + Math.ceil(10 - time) + 's' : 'Hull ' + lives + '/3'
+    hud(score(), hull + '  ·  ' + Math.ceil(42 - time) + 's')
     if (!lives || time >= 42) finish(score())
   }
   function render() {
