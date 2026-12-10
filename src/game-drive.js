@@ -1,0 +1,101 @@
+const LANES = [-2.65, 0, 2.65]
+const PLAYER_Z = 3.8
+const CITY_PALETTE = ['#211c3e', '#161c37', '#301d3e']
+
+export function createDrive(stage, hud, finish) {
+  let targetLane = 1
+  let x = 0
+  let time = 0
+  let road = 0
+  let spawn = 0.1
+  let wave = 0
+  let lives = 3
+  let coins = 0
+  let invincible = 0
+  let roll = 0
+  const objects = []
+  const score = () => Math.floor(time * 14) + coins * 45
+  function steer(direction) { targetLane = Math.max(0, Math.min(2, targetLane + direction)) }
+  function update(dt) {
+    time = Math.min(42, time + dt)
+    const speed = 15.5 + time * 0.12
+    road += speed * dt
+    invincible = Math.max(0, invincible - dt)
+    const goal = LANES[targetLane]
+    roll += (Math.max(-0.19, Math.min(0.19, (x - goal) * 0.14)) - roll) * Math.min(1, dt * 10)
+    x += (goal - x) * (1 - Math.exp(-11 * dt))
+    spawn -= dt
+    if (spawn <= 0) {
+      const blocked = Math.floor(Math.random() * 3)
+      const free = (blocked + 1 + Math.floor(Math.random() * 2)) % 3
+      objects.push({ x: LANES[blocked], z: -51, coin: false })
+      if (wave % 2 === 0) objects.push({ x: LANES[free], z: -51, coin: true })
+      if (wave % 4 === 3) objects.push({ x: LANES[3 - blocked - free], z: -51, coin: false })
+      wave++
+      spawn = Math.max(1.2, 1.87 - time * 0.01)
+    }
+    for (const item of objects) {
+      item.z += speed * dt
+      if (item.used || Math.abs(item.z - PLAYER_Z) > 1.35 || Math.abs(item.x - x) > 1.03) continue
+      item.used = true
+      if (item.coin) coins++
+      else if (!invincible) { lives--; invincible = 1.35 }
+    }
+    while (objects.length && objects[0].z > 11) objects.shift()
+    hud(score(), 'Hull ' + lives + '/3  ·  ' + Math.ceil(42 - time) + 's')
+    if (!lives || time >= 42) finish(score())
+  }
+  function render() {
+    const s = stage.shape
+    stage.view(x * 0.13, 5.3, 12.5, x * 0.08, 0.7, -8, 52, 1.0)
+    // Haze, silhouettes and horizontal light bars create an unfolding outrun horizon.
+    s('ball', '#ff5a88', 0, 11.2, -65, 13, 13, 3, 0, 0, 0, true)
+    for (let j = 0; j < 4; j++) s('box', '#291733', 0, 7.2 + j * 0.85, -62.9, 14, 0.33 - j * .04, .13, 0, 0, 0, true)
+    s('box', '#1c1229', 0, -0.46, -34, 165, .6, 107)
+    for (let i = 0; i < 11; i++) {
+      for (const side of [-1, 1]) {
+        const seed = i * 19 + (side + 1) * 7
+        const z = 4 - i * 5.8 + ((road * .22) % 5.8)
+        const bx = side * (8.5 + (seed * 5 % 13))
+        const h = 3.3 + (seed * 23 % 95) / 10
+        s('box', CITY_PALETTE[seed % 3], bx, h / 2 - .3, z, 2.3, h, 3.4)
+        s('box', i % 3 ? '#8c4b93' : '#42b9b8', bx - side * 1.17, h * .6, z + .28, .05, h * .57, .08, 0, 0, 0, true)
+      }
+    }
+    s('box', '#282037', 0, -.12, -30, 8.8, .28, 100)
+    for (const side of [-1, 1]) {
+      s('box', '#ff428f', side * 4.36, .04, -30, .10, .05, 100, 0, 0, 0, true)
+      s('box', '#296884', side * 5.4, -.10, -30, .12, .05, 100, 0, 0, 0, true)
+      for (let j = 0; j < 13; j++) {
+        const z = 7 - j * 5.9 + (road % 5.9)
+        s('box', '#7672ae', side * 1.32, .035, z, .08, .03, 2.8, 0, 0, 0, true)
+      }
+    }
+    for (const item of objects) {
+      if (item.used || item.z > 9.5) continue
+      if (item.coin) {
+        s('ring', '#6fffe1', item.x, 1.06 + .13 * Math.sin(time * 4), item.z, 1.15, 1.15, 1.15, 0, Math.sin(time * 2) * .65, 0, true)
+        s('crystal', '#dcfff3', item.x, 1.06, item.z, .33, .56, .33, 0, time * 3, 0, true)
+      } else {
+        s('box', '#c13951', item.x, .57, item.z, 1.76, 1.14, 1.08)
+        s('box', '#ff825c', item.x, 1.14, item.z, 1.89, .11, 1.15, 0, 0, 0, true)
+        for (const side of [-1, 1]) s('box', '#ffe6a6', item.x + side * .39, .66, item.z + .553, .17, .58, .04, 0, 0, -.52, true)
+      }
+    }
+    if (invincible <= 0 || (Math.floor(invincible * 13) % 2 === 0)) {
+      s('box', '#824aad', x, .48, PLAYER_Z, 1.54, .45, 2.37, 0, 0, roll)
+      s('box', '#e066b5', x, .65, PLAYER_Z + .11, 1.49, .21, 2.05, 0, 0, roll)
+      s('box', '#363b67', x, .85, PLAYER_Z + .03, 1.12, .38, 1.06, .13, 0, roll)
+      s('box', '#8bf5f1', x, .89, PLAYER_Z - .30, 1.13, .26, .09, -.35, 0, roll, true)
+      s('box', '#ea8bc7', x, .87, PLAYER_Z + 1.0, 1.72, .10, .28, 0, 0, roll)
+      for (const side of [-1, 1]) {
+        s('box', '#ff537c', x + side * .49, .54, PLAYER_Z + 1.20, .42, .12, .07, 0, 0, 0, true)
+        for (const dz of [-.66, .67]) s('box', '#181221', x + side * .76, .31, PLAYER_Z + dz, .28, .46, .53)
+      }
+    }
+  }
+  return { update, render, pointer(p) { steer(p.x < .5 ? -1 : 1) }, key(code) {
+    if (code === 'ArrowLeft' || code === 'KeyA') steer(-1)
+    if (code === 'ArrowRight' || code === 'KeyD') steer(1)
+  } }
+}
