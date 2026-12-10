@@ -15,7 +15,7 @@ function guestPass() {
   }
 }
 
-async function rpc(method, parameters = {}) {
+export async function rpc(method, parameters = {}) {
   const token = guestPass();
   let response;
   try {
