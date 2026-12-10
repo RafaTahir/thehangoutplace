@@ -1,0 +1,111 @@
+.arcade-initials {
+  margin-block: 16px 4px;
+  padding: 12px 14px;
+  text-align: left;
+  background: #201c17;
+  border: 1px solid #4c3b29;
+  border-radius: 7px;
+  color: #ffcc8c;
+}
+.arcade-initials__label {
+  margin-bottom: 8px;
+  color: #e8bd88;
+  font: 700 10px/1.3 var(--mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.arcade-initials__row,
+.arcade-initials__reels {
+  display: flex;
+  align-items: center;
+}
+.arcade-initials__row { gap: 16px; flex-wrap: wrap; }
+.arcade-initials__reels { gap: 5px; }
+.arcade-initials__reel {
+  width: 43px;
+  border: 1px solid #61503c;
+  border-radius: 4px;
+  background: #151410;
+  box-shadow: 0 2px 1px #100e0b;
+}
+.arcade-initials .arcade-initials__glyph {
+  display: block;
+  width: 100%;
+  height: 37px;
+  margin: 0;
+  padding: 0;
+  background: repeating-linear-gradient(0deg, #1a1711 0 2px, #1f1a12 2px 3px);
+  border: 0;
+  border-block: 1px solid #3c3223;
+  border-radius: 0;
+  color: #ffd086;
+  caret-color: transparent;
+  text-align: center;
+  text-shadow: 0 0 8px #fcaf5240;
+  font: 700 26px/1 var(--mono, monospace);
+}
+.arcade-initials .arcade-initials__glyph::selection { background: #5d4223; color: #ffe1a7; }
+.arcade-initials .arcade-initials__step,
+.arcade-initials .arcade-initials__save {
+  appearance: none;
+  margin: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.arcade-initials .arcade-initials__step {
+  width: 100%;
+  height: 25px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: #c1a47c;
+  background: #28231b;
+  border: 0;
+  border-radius: 3px 3px 0 0;
+}
+.arcade-initials .arcade-initials__step[data-step="-1"] { border-radius: 0 0 3px 3px; }
+.arcade-initials__step span {
+  display: block;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  width: 6px;
+  height: 6px;
+  transform: translateY(1px) rotate(-135deg);
+}
+.arcade-initials__step[data-step="-1"] span { transform: translateY(-1px) rotate(45deg); }
+.arcade-initials .arcade-initials__save {
+  min-height: 39px;
+  padding: 0 15px;
+  border: 1px solid #826344;
+  border-radius: 4px;
+  background: #33291e;
+  color: #ffe0b5;
+  font: 600 13px/1 var(--body, sans-serif);
+}
+.arcade-initials button:hover:not(:disabled) { background: #493523; color: #ffe1b7; }
+.arcade-initials button:active:not(:disabled) { background: #584129; }
+.arcade-initials :is(button,input):focus-visible {
+  position: relative;
+  outline: 2px solid #ffd08f;
+  outline-offset: 1px;
+  z-index: 1;
+}
+.arcade-initials :disabled { opacity: .65; cursor: wait; }
+.arcade-initials__status {
+  padding: 0;
+  color: #c9b89d;
+  font: 400 12px/1.4 var(--body, sans-serif);
+}
+.arcade-initials__status:not(:empty) { margin-top: 8px; }
+.arcade-initials__status[data-state="success"] { color: #b1d699; }
+.arcade-initials__status[data-state="error"] { color: #ffae94; }
+.arcade-initials__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
