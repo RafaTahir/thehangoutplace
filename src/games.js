@@ -10,7 +10,7 @@ const cabinets = {
 }
 const gameplayKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Enter', 'KeyA', 'KeyD', 'KeyW', 'KeyS'])
 
-export function startGame({ id, canvas, onHud = () => {}, onFinish = () => {} }) {
+export function startGame({ id, canvas, seed, onHud = () => {}, onFinish = () => {} }) {
   const cabinet = cabinets[id]
   if (!cabinet) throw new Error('Unknown arcade cabinet: ' + id)
   const stage = createStage(canvas, cabinet.background, cabinet.haze)
@@ -40,13 +40,22 @@ export function startGame({ id, canvas, onHud = () => {}, onFinish = () => {} })
     keys.clear()
     onFinish({ score: bounded(value) })
   }
-  const game = cabinet.create(stage, hud, finish)
+  const game = cabinet.create(stage, hud, finish, seed)
+  const fixedStep = id === 'drive' && seed != null
+  let remainder = 0
   function tick(now) {
     if (disposed || ended) return
     const dt = previousTime === undefined ? 0 : Math.min(.085, Math.max(0, (now - previousTime) / 1000))
     previousTime = now
     stage.begin()
-    game.update(dt, keys)
+    if (fixedStep) {
+      // Every race spawns its course at the same simulation ticks on both devices.
+      remainder += dt
+      while (remainder >= 1 / 60 && !disposed && !ended) {
+        game.update(1 / 60, keys)
+        remainder -= 1 / 60
+      }
+    } else game.update(dt, keys)
     if (disposed || ended) return
     game.render()
     stage.end()

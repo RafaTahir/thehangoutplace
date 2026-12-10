@@ -2,7 +2,18 @@ const LANES = [-2.65, 0, 2.65]
 const PLAYER_Z = 3.8
 const CITY_PALETTE = ['#211c3e', '#161c37', '#301d3e']
 
-export function createDrive(stage, hud, finish) {
+function courseRandom(seed) {
+  if (seed == null) return Math.random
+  let state = 2166136261
+  for (const char of String(seed)) state = Math.imul(state ^ char.charCodeAt(0), 16777619)
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    return state / 4294967296
+  }
+}
+
+export function createDrive(stage, hud, finish, seed) {
+  const random = courseRandom(seed)
   let targetLane = 1
   let x = 0
   let time = 0
@@ -26,8 +37,8 @@ export function createDrive(stage, hud, finish) {
     x += (goal - x) * (1 - Math.exp(-11 * dt))
     spawn -= dt
     if (spawn <= 0) {
-      const blocked = Math.floor(Math.random() * 3)
-      const free = (blocked + 1 + Math.floor(Math.random() * 2)) % 3
+      const blocked = Math.floor(random() * 3)
+      const free = (blocked + 1 + Math.floor(random() * 2)) % 3
       objects.push({ x: LANES[blocked], z: -51, coin: false })
       if (wave % 2 === 0) objects.push({ x: LANES[free], z: -51, coin: true })
       if (wave % 4 === 3) objects.push({ x: LANES[3 - blocked - free], z: -51, coin: false })
