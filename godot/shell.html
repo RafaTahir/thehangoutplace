@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arcade floor</title><style>*{box-sizing:border-box}html,body,#canvas{width:100%;height:100%;margin:0;background:#171220;display:block}#canvas{border:0;outline:0;touch-action:none}</style></head>
+<body><canvas id="canvas" aria-label="Walkable arcade room" tabindex="0"></canvas>
+<script src="$GODOT_URL"></script><script>
+const canvas = document.querySelector("canvas");
+const send = (type, data={}) => parent.postMessage({floor: true, type, ...data}, location.origin);
+window.hangoutX = 0; window.hangoutZ = 0; window.hangoutFocus = -1;
+window.hangoutReady = () => send("ready");
+window.hangoutSelected = index => send("select", {index});
+window.hangoutPlay = index => send("play", {index});
+window.hangoutClose = () => send("close");
+window.addEventListener("message", event => {
+  if (event.origin !== location.origin || event.source !== parent || !event.data?.floor) return;
+  const data = event.data;
+  if(data.type === "move") { window.hangoutX = data.x; window.hangoutZ = data.z; }
+  if(data.type === "focus") window.hangoutFocus = data.index;
+});
+window.addEventListener("blur", () => { window.hangoutX = 0; window.hangoutZ = 0; });
+const config = $GODOT_CONFIG;
+// Godot normally requests a 37 MB WebAssembly file. Serve the packed runtime on
+// static hosts and let modern browsers inflate it while Godot is loading.
+const fetchFile = window.fetch.bind(window);
+const wasmFile = new URL("floor.wasm", location.href).href;
+window.fetch = async (input, options) => {
+  if (new URL(input instanceof Request ? input.url : input, location.href).href !== wasmFile) {
+    return fetchFile(input, options);
+  }
+  const packed = await fetchFile("floor-engine.bin", options);
+  if (!packed.ok) return fetchFile(input, options);
+  const stream = packed.body.pipeThrough(new DecompressionStream("gzip"));
+  return new Response(stream, {headers: {"Content-Type": "application/wasm"}});
+};
+const engine = new Engine(config);
+const missing = Engine.getMissingFeatures({threads:false});
+if (missing.length) { send("error"); }
+else engine.startGame({ canvas, onProgress: (done,total) => {
+  if(total) send("progress", {percent: Math.round(done * 100 / total)});
+}}).catch(() => send("error"));
+</script></body></html>

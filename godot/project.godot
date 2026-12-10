@@ -1,0 +1,17 @@
+config_version=5
+
+[application]
+config/name="The Hang Out Place"
+run/main_scene="res://floor.tscn"
+boot_splash/show_image=false
+
+[display]
+window/size/viewport_width=1024
+window/size/viewport_height=600
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.060, 0.040, 0.070, 1)
+textures/default_filters/use_nearest_mipmap_filter=false
