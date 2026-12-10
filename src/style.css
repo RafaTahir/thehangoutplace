@@ -1215,3 +1215,112 @@ output {
     padding-block: 12px;
   }
 }
+.score-screen {
+  background: repeating-linear-gradient(0deg, #171613 0 2px, #191815 2px 4px);
+  color: #eee9de;
+}
+.board-label > div {
+  display: grid;
+  gap: 4px;
+}
+.board-label .screen-kicker {
+  color: #c6a17d;
+  font: 10px/1.4 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.board-label > div > b {
+  font: 700 clamp(34px, 4vw, 54px) / 1 var(--display);
+  text-transform: uppercase;
+  color: #ffd69d;
+  letter-spacing: 0.01em;
+}
+.score-screen .board-label {
+  padding: 25px clamp(16px, 3vw, 42px);
+  align-items: center;
+}
+.score-screen .board-label > span {
+  color: #c9c6b9;
+}
+.high-scores th,
+.high-scores td {
+  padding-inline: clamp(14px, 2.8vw, 42px);
+}
+.high-scores th {
+  color: #c6b49a;
+}
+.high-scores td:first-child,
+.high-scores td:nth-child(2) {
+  width: 12%;
+}
+.high-scores .rank {
+  color: #c6b49a;
+}
+.high-scores .points {
+  font: 700 23px/1.15 var(--mono);
+  letter-spacing: 0.08em;
+  color: #e9ddcb;
+}
+.high-scores .champion .points,
+.high-scores .champion .rank {
+  color: #ffb869;
+}
+.initials-tag {
+  font: 700 17px var(--mono);
+  letter-spacing: 0.16em;
+  color: #ffce8b;
+}
+.standing {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 13px clamp(14px, 2.8vw, 42px);
+  color: #c1b8a6;
+  font: 11px var(--mono);
+}
+.standing b {
+  color: #ffce8b;
+}
+.result-standing .standing {
+  justify-content: center;
+  border: 0;
+  padding: 2px 0 8px;
+  flex-wrap: wrap;
+}
+.expand-ranks {
+  display: block;
+  margin: 12px auto;
+  color: #ffcf97;
+  font: 12px var(--mono);
+  padding: 6px 12px;
+}
+.initials-slot:empty {
+  display: none;
+}
+@media (max-width: 650px) {
+  .high-scores th,
+  .high-scores td {
+    padding: 10px 9px;
+  }
+  .high-scores td:nth-child(3) {
+    overflow-wrap: anywhere;
+  }
+  .high-scores .points {
+    font-size: 17px;
+  }
+  .initials-tag {
+    font-size: 14px;
+  }
+  .standing {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .board-label .screen-kicker {
+    font-size: 8px;
+  }
+  .board-label > div > b {
+    font-size: 33px;
+  }
+}

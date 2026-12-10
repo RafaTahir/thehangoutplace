@@ -10,6 +10,7 @@ import { icon } from "./icons.js";
 import { mountArcadeArt } from "./arcade-art.js";
 import * as club from "./club.js";
 import { makeChallengeLink, readChallenge } from "./challenges.js";
+import { arcadeScore, personalStanding, rankingTable } from "./high-scores.js";
 
 const app = document.querySelector("#app");
 const portal = document.querySelector("#portal");
@@ -40,6 +41,8 @@ try {
   audioEnabled = localStorage.getItem("hop-sound") === "on";
 } catch {}
 let stopBoard, stopFloor, activeChallenge, shareableRun;
+let expandedBoard = false;
+let stopInitials;
 const cleanArt = () => {
   disposers.forEach((stop) => stop?.());
   disposers = [];
@@ -85,17 +88,24 @@ function floor() {
 <section class="floor-section"><div class="section-head"><div><div class="eyebrow"><span class="beam"></span> THE LINEUP</div><h2>ARCADE FLOOR<span>.</span></h2></div><span class="count-label"><i></i> 03 CABINETS</span></div><div class="cab-grid">${cabinets.map(cabinetCard).join("")}</div></section></main>`;
 }
 function boardView() {
-  return `<main class="wrap subpage">${scopePill()}<div class="eyebrow"><span class="beam"></span> ${room ? "PRIVATE CLUB" : "PUBLIC ARCADE"}</div><div class="section-head"><div><h1>LEADERBOARDS<span>.</span></h1><p>Each player’s personal best, ranked by cabinet.</p></div></div><div class="board-panel"><div class="tabs" role="group" aria-label="Choose leaderboard">${cabinets.map((g) => `<button class="tab ${g.id === boardGame ? "on" : ""}" data-act="board:${g.id}" aria-pressed="${g.id === boardGame}">${icon(g.icon)}${g.title}</button>`).join("")}</div><div class="board-label"><b>${esc(room?.name || "World leaderboard")}</b><span>${icon(room ? "lock" : "globe", 15)} ${room ? "INVITE ONLY" : "GLOBAL"}</span></div><div id="scores" aria-live="polite"><div class="empty">Loading scores…</div></div></div></main>`;
+  return `<main class="wrap subpage">${scopePill()}<div class="eyebrow"><span class="beam"></span> ${room ? "PRIVATE CLUB" : "PUBLIC ARCADE"}</div>
+    <div class="section-head"><div><h1>HIGH SCORES<span>.</span></h1><p>The top ten personal bests on each cabinet. Equal scores share a rank.</p></div></div>
+    <div class="board-panel"><div class="tabs" role="group" aria-label="Choose leaderboard">${cabinets.map((g) => `<button class="tab ${g.id === boardGame ? "on" : ""}" data-act="board:${g.id}" aria-pressed="${g.id === boardGame}">${icon(g.icon)}${g.title}</button>`).join("")}</div>
+    <div class="score-screen"><div class="board-label"><div><small class="screen-kicker">${esc(room?.name || "Worldwide")} · High scores</small><b>${esc(byId[boardGame].title)}</b></div><span>${icon(room ? "lock" : "globe", 15)} ${room ? "INVITE ONLY" : "GLOBAL"}</span></div>
+    <div id="scores" aria-live="polite"><div class="empty">Loading scores…</div></div></div></div></main>`;
 }
 async function refreshBoard(quiet = false) {
   const target = document.querySelector("#scores");
   if (!target) return;
   const version = ++boardVersion;
   try {
-    const rows = await club.getBoard(boardGame, room?.code ?? null);
+    const [rows, standing] = await Promise.all([
+      club.getBoard(boardGame, room?.code ?? null),
+      club.getStanding(boardGame, room?.code ?? null),
+    ]);
     if (version !== boardVersion || !target.isConnected) return;
     target.innerHTML = rows.length
-      ? `<table><thead><tr><th>Rank</th><th>Player</th><th>Best score</th></tr></thead><tbody>${rows.map((x) => `<tr class="${x.isMe ? "me" : ""}"><td><span class="rank">${String(x.rank).padStart(2, "0")}</span></td><td>${esc(x.handle)} ${x.isMe ? '<small class="you">YOU</small>' : ""}</td><td>${num(x.score)}</td></tr>`).join("")}</tbody></table>`
+      ? rankingTable(rows, expandedBoard, esc) + personalStanding(standing)
       : `<div class="empty">${icon("cup", 32)}<h3>First score is yours to set.</h3><p>Finish a run of ${byId[boardGame].title} to put your name here.</p>${btn("play:" + boardGame, "Play " + byId[boardGame].title, "play")}</div>`;
   } catch (err) {
     if (
@@ -167,6 +177,8 @@ function toast(s) {
   t._timer = setTimeout(() => t.remove(), 3200);
 }
 function dialog(html, type) {
+  stopInitials?.();
+  stopInitials = null;
   if (!modalType) triggerElement = document.activeElement;
   modalType = type;
   const label = {
@@ -181,6 +193,8 @@ function dialog(html, type) {
   portal.querySelector(".dialog").focus({ preventScroll: true });
 }
 function closeDialog() {
+  stopInitials?.();
+  stopInitials = null;
   modalVersion++;
   stopFloor?.();
   stopFloor = null;
@@ -336,7 +350,7 @@ async function finish(id, run, score, version) {
   cue(660);
   const g = byId[id];
   dialog(
-    `<div class="result"><div class="eyebrow">${esc(g.title)} / RUN COMPLETE</div><h2>FINAL SCORE</h2><strong class="final-score">${num(score)}</strong><p id="save-msg" role="status">${run ? "Saving to the leaderboard…" : "Practice run · unranked"}</p><div class="actions">${btn("play:" + id, "Play again", "return")}${btn("results:" + id, "Leaderboard", "cup", "secondary")}</div></div>`,
+    `<div class="result"><div class="eyebrow">${esc(g.title)} / RUN COMPLETE</div><h2>FINAL SCORE</h2><strong class="final-score">${arcadeScore(score)}</strong><p id="save-msg" role="status">${run ? "Saving to the leaderboard…" : "Practice run · unranked"}</p><div class="result-standing"></div><div class="initials-slot"></div><div class="actions">${btn("replay:" + id, "Play again", "return")}${btn("results:" + id, "Leaderboard", "cup", "secondary")}</div></div>`,
     "game",
   );
   if (!run) return;
@@ -351,6 +365,18 @@ async function finish(id, run, score, version) {
           (res.improved ? "New personal best! " : "Score saved. ") +
           "Best: " +
           num(res.best);
+        const rankSlot = portal.querySelector(".result-standing");
+        club
+          .getStanding(id, run.code)
+          .then((standing) => {
+            if (!rankSlot.isConnected) return;
+            rankSlot.innerHTML = personalStanding(standing);
+            if (res.improved && standing.rank === 1)
+              portal.querySelector(".result h2").textContent = "HIGH SCORE!";
+          })
+          .catch(() => {});
+        if (res.improved)
+          initialsEditor(portal.querySelector(".initials-slot"));
         if (run.code) {
           shareableRun = run;
           if (
@@ -383,11 +409,28 @@ async function finish(id, run, score, version) {
   };
   await save();
 }
+async function initialsEditor(container) {
+  if (!container) return;
+  try {
+    const { mountInitials } = await import("./initials.js");
+    if (!container.isConnected) return;
+    stopInitials = mountInitials(container, {
+      initials: profile?.initials,
+      onSave: async (value) => {
+        profile = await club.setInitials(value);
+        if (page === "boards") refreshBoard(true);
+      },
+    });
+  } catch {
+    /* The score is already saved. The player pass can be reopened later. */
+  }
+}
 function profileDialog() {
   dialog(
-    `<form class="profile-form" id="profile-form"><div class="eyebrow"><span class="beam"></span> PLAYER PASS</div><h2>Your callsign</h2><p>This is the name shown beside your scores.</p><label for="handle">Player name</label><input id="handle" name="handle" value="${esc(profile?.handle || "")}" required maxlength="20" autocomplete="nickname"><button class="button primary">Save callsign ${icon("arrow", 16)}</button><output></output></form>`,
+    `<form class="profile-form" id="profile-form"><div class="eyebrow"><span class="beam"></span> PLAYER PASS</div><h2>Your callsign</h2><p>This is the name shown beside your scores.</p><label for="handle">Player name</label><input id="handle" name="handle" value="${esc(profile?.handle || "")}" required minlength="2" maxlength="24" autocomplete="nickname"><button class="button primary">Save callsign ${icon("arrow", 16)}</button><output></output></form><div class="initials-slot"></div>`,
     "profile",
   );
+  initialsEditor(portal.querySelector(".initials-slot"));
 }
 function inviteUrl(code) {
   const u = new URL(location.pathname, location.origin);
@@ -495,7 +538,10 @@ document.addEventListener("click", async (ev) => {
       "Score challenge",
     );
   else if (act === "play") openGame(arg);
-  else if (act === "start" || act === "practice")
+  else if (act === "replay") {
+    openGame(arg);
+    startRun(arg);
+  } else if (act === "start" || act === "practice")
     startRun(arg, act === "practice");
   else if (act === "close") closeDialog();
   else if (act === "profile") profileDialog();
@@ -505,7 +551,11 @@ document.addEventListener("click", async (ev) => {
     navigate("boards");
   } else if (act === "board") {
     boardGame = arg;
+    expandedBoard = false;
     render();
+  } else if (act === "expand-board") {
+    expandedBoard = !expandedBoard;
+    refreshBoard(true);
   } else if (act === "retry-board") refreshBoard();
   else if (act === "invite") copyInvite(arg);
   else if (act === "enter") {
