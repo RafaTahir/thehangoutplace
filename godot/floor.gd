@@ -1,8 +1,8 @@
 extends Node3D
 
-const TITLES := ["NIGHT DRIVE", "ORBIT BREAK", "STACK ATTACK"]
-const ACCENTS := ["#ff8357", "#6af7d7", "#bf9aff"]
-const CABINET_X := [-2.7, 0.0, 2.7]
+const TITLES := ["NIGHT DRIVE", "ORBIT BREAK", "STACK ATTACK", "ROOFTOP PINBALL", "ALPINE SLALOM", "PULSE GATES"]
+const ACCENTS := ["#ff8357", "#6af7d7", "#bf9aff", "#ff929a", "#8de2ff", "#ffd18b"]
+const CABINET_X := [-4.90, -2.94, -0.98, 0.98, 2.94, 4.90]
 const CABINET_Z := -1.45
 const EYE_HEIGHT := 1.55
 
@@ -35,11 +35,11 @@ func _ready() -> void:
     fill.light_energy = 0.78
     add_child(fill)
     make_room()
-    for i in 3:
+    for i in TITLES.size():
         make_cabinet(i)
     add_child(camera)
     camera.fov = 65
-    camera.position = Vector3(0.0, EYE_HEIGHT, 4.7)
+    camera.position = Vector3(0.0, EYE_HEIGHT, 5.55)
     camera.current = true
     if OS.has_feature("web"):
         web = JavaScriptBridge.get_interface("window")
@@ -125,15 +125,15 @@ func make_room() -> void:
     box(self,Vector3(0,3.90,-3.32),Vector3(9.1,0.055,0.07),"#ffbb90",true)
     box(self,Vector3(0,2.89,-3.32),Vector3(9.1,0.055,0.07),"#ff967a",true)
     label(self,Vector3(0,3.40,-3.34),"THE HANG OUT PLACE",0.0105,"#ffdcbd")
-    for x in [-5.7,5.7]:
+    for x in [-6.25,6.25]:
         box(self,Vector3(x,1.26,-2.25),Vector3(0.8,2.52,0.7),"#493241")
         box(self,Vector3(x,1.99,-1.87),Vector3(0.65,0.48,0.10),"#e4ad73")
         label(self,Vector3(x,2.0,-1.81),"CHANGE",0.00235,"#352a30")
         box(self,Vector3(x,1.19,-1.875),Vector3(0.36,0.53,0.1),"#2c2530")
         box(self,Vector3(x,1.22,-1.80),Vector3(0.20,0.04,0.04),"#ffe2af",true)
     # Wall-to-wall platform and a pair of thin aisle markings anchor the machines.
-    box(self,Vector3(0,0.055,-1.57),Vector3(8.8,0.11,2.1),"#332735")
-    for x in [-4.5,4.5]:
+    box(self,Vector3(0,0.055,-1.57),Vector3(11.8,0.11,2.1),"#332735")
+    for x in [-6.0,6.0]:
         box(self,Vector3(x,0.012,1.7),Vector3(0.052,0.012,8.2),"#d08d76")
 
 func make_cabinet(index: int) -> void:
@@ -141,7 +141,7 @@ func make_cabinet(index: int) -> void:
     cabinet.position = Vector3(CABINET_X[index],0.11,CABINET_Z)
     add_child(cabinet)
     var accent: String = ACCENTS[index]
-    var shell: String = ["#874435","#27665b","#654b7d"][index]
+    var shell: String = ["#874435","#27665b","#654b7d","#93485f","#456e85","#99683d"][index]
     box(cabinet,Vector3(0,0.61,0),Vector3(1.60,1.22,0.94),shell)
     box(cabinet,Vector3(0,0.11,0.02),Vector3(1.65,0.19,0.99),"#231e28")
     box(cabinet,Vector3(0,0.64,0.48),Vector3(1.36,0.77,0.06),"#312733")
@@ -157,7 +157,7 @@ func make_cabinet(index: int) -> void:
     box(cabinet,Vector3(0,2.22,0.026),Vector3(1.78,0.41,1.00),shell)
     box(cabinet,Vector3(0,2.23,0.540),Vector3(1.67,0.31,0.048),"#211c29")
     box(cabinet,Vector3(0,2.426,0.552),Vector3(1.76,0.033,0.03),accent,true)
-    label(cabinet,Vector3(0,2.235,0.572),TITLES[index],0.00345,accent)
+    label(cabinet,Vector3(0,2.235,0.572),TITLES[index],0.00345 * minf(1.0, 11.0 / TITLES[index].length()),accent)
     var screen := box(cabinet,Vector3(0,1.69,0.36),Vector3(1.30,0.73,0.085),"#151522")
     screen.rotation_degrees.x = -7
     var art := MeshInstance3D.new()
@@ -174,6 +174,29 @@ func make_cabinet(index: int) -> void:
     var deck := box(cabinet,Vector3(0,1.368,0.39),Vector3(1.62,0.055,0.58),"#302c37")
     deck.rotation_degrees.x = 5
     box(cabinet,Vector3(0,1.23,0.694),Vector3(1.69,0.030,0.035),accent,true)
+    if index == 3:
+        # A tabletop machine with a glass-covered playfield, bumpers and flippers.
+        var field := box(cabinet,Vector3(0,1.33,0.65),Vector3(1.56,0.115,0.92),"#3a253a")
+        field.rotation_degrees.x = 7
+        for side in [-1,1]:
+            box(field,Vector3(side*0.754,0.09,0),Vector3(0.052,0.10,0.95),accent,true)
+            var flipper := box(field,Vector3(side*0.27,0.089,0.27),Vector3(0.35,0.049,0.09),"#ffe0b7",true)
+            flipper.rotation_degrees.y = -side*21
+            drum(field,Vector3(side*0.32,0.10,-0.14),0.116,0.075,accent)
+        drum(field,Vector3(0,0.11,-0.31),0.09,0.070,"#fbd484")
+        return
+    if index == 4:
+        # Two ski grips share a silver handlebar.
+        box(cabinet,Vector3(0,1.53,0.48),Vector3(0.89,0.06,0.07),"#b3aeb6")
+        for side in [-1,1]:
+            box(cabinet,Vector3(side*0.52,1.54,0.50),Vector3(0.24,0.095,0.13),accent)
+            box(cabinet,Vector3(side*0.26,1.46,0.49),Vector3(0.075,0.18,0.07),"#51485a")
+        return
+    if index == 5:
+        for pad in 4:
+            var key := box(cabinet,Vector3(-0.48+pad*0.32,1.426,0.48),Vector3(0.24,0.09,0.24),"#40303f")
+            box(key,Vector3(0,0.052,0),Vector3(0.19,0.02,0.19),["#8ee9ef","#facb92","#fb9ea7","#c3adeb"][pad],true)
+        return
     drum(cabinet,Vector3(-0.35,1.42,0.49),0.08,0.077,"#1a1b22")
     drum(cabinet,Vector3(-0.35,1.49,0.49),0.028,0.13,"#b2a5a1")
     var ball := MeshInstance3D.new()
@@ -193,9 +216,13 @@ func screen_texture(index: int) -> Texture2D:
     var drawings: Array[String] = [
         '<circle cx="153" cy="34" r="22" fill="#ffa778"/><path fill="#422956" d="M0 60L31 37 52 54 79 27 128 64 173 42 220 62V78H0Z"/><path fill="#653b68" d="M0 68L53 45 99 70 125 56 157 66 199 49 220 60V83H0Z"/><path fill="#171a30" d="M21 120L103 70h12l85 50Z"/><path fill="none" stroke="#fe8f68" stroke-width="3" d="M12 120L101 70m104 50-89-50"/><path fill="none" stroke="#f5c4a1" stroke-width="3" d="M107 78l-3 5m-4 6-8 11m-7 10-9 10"/>',
         '<circle cx="146" cy="43" r="30" fill="#195653"/><circle cx="152" cy="38" r="22" fill="#2e7971"/><ellipse cx="142" cy="48" rx="52" ry="7" transform="rotate(-20 142 48)" fill="none" stroke="#72f9d1" stroke-width="3"/><path fill="#cef5dc" d="M54 82l7-19 7 19-7-3Z"/><g fill="#b7e6d8"><circle cx="39" cy="27" r="2"/><circle cx="89" cy="43" r="1"/><circle cx="190" cy="81" r="2"/><circle cx="111" cy="89" r="2"/><circle cx="78" cy="17" r="2"/><circle cx="18" cy="69" r="1"/></g>',
-        '<circle cx="165" cy="32" r="23" fill="#60466e"/><g fill="#a880d7"><path d="M62 82l50-14 41 11-51 15Z"/><path d="M70 66l47-14 38 10-49 15Z"/><path d="M82 50l41-13 34 9-43 13Z"/><path d="M111 30l30-10 22 7-31 9Z"/></g><g fill="#674c91"><path d="M62 83l40 12v11L62 95Z"/><path d="M70 67l36 11v10L70 76Z"/><path d="M82 51l32 10v9L82 61Z"/></g><g fill="#dfc6fb"><path d="M102 95l51-15v10l-51 16Z"/><path d="M106 78l49-14v9l-49 16Z"/><path d="M114 61l43-13v8l-43 14Z"/></g>'
+        '<circle cx="165" cy="32" r="23" fill="#60466e"/><g fill="#a880d7"><path d="M62 82l50-14 41 11-51 15Z"/><path d="M70 66l47-14 38 10-49 15Z"/><path d="M82 50l41-13 34 9-43 13Z"/><path d="M111 30l30-10 22 7-31 9Z"/></g><g fill="#674c91"><path d="M62 83l40 12v11L62 95Z"/><path d="M70 67l36 11v10L70 76Z"/><path d="M82 51l32 10v9L82 61Z"/></g><g fill="#dfc6fb"><path d="M102 95l51-15v10l-51 16Z"/><path d="M106 78l49-14v9l-49 16Z"/><path d="M114 61l43-13v8l-43 14Z"/></g>',
+        '<path d="M0 94h20V74h17v12h15V54h19v28h16v-9h15v25h18V50h20v19h24v-9h16v34h40v26H0z" fill="#6d3652"/><path d="M39 111L64 18h91l26 93" fill="none" stroke="#fa9fad" stroke-width="4"/><g fill="#ffd398" stroke="#e879a2" stroke-width="4"><circle cx="86" cy="48" r="10"/><circle cx="134" cy="49" r="10"/><circle cx="110" cy="71" r="7"/></g><path d="m64 93 34 13m49-13-32 13" stroke="#ffddb4" stroke-width="7"/><circle cx="133" cy="79" r="6" fill="#fff2db"/>',
+        '<path d="M0 79 55 18l20 24L118 7l60 61 20-21 22 26v47H0z" fill="#5685a3"/><path d="m29 48 26-30 21 26-15-8-7 5-7-9-9 15m53-15 27-25 32 33-22-12-9 7-8-12z" fill="#def9ff"/><path d="M0 101l120-48-18 25 118-15v57H0z" fill="#cfedf0"/><path d="m33 114 75-41-51 47" fill="#a6ccd9"/><g stroke="#e55f63" stroke-width="3"><path d="m73 82-2-23m-1 2 15-1 1 7-15 1m70 47-3-31m0 1 21 1v8h-20"/></g>',
+        '<g fill="none" stroke-linejoin="round"><path d="m5 9 210 2 2 96-209 4z" stroke="#664c59" stroke-width="4"/><path d="m31 23 158 1 1 71-159 2z" stroke="#a96a70" stroke-width="4"/><path d="m55 35 110 2 1 48-112-1z" stroke="#f9bd83" stroke-width="4"/><path d="m83 47 54 1 1 24-56 1z" stroke="#fdebba" stroke-width="3"/><path d="M0 0l90 51m130-51-89 51M0 120l90-52m130 52-89-52" stroke="#5b4b63" stroke-width="2"/></g><path d="m104 65 7-13 8 13-8-4z" fill="#9cf0e1"/>'
+
     ]
-    var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="220" height="120"><rect width="220" height="120" fill="%s"/>%s</svg>' % [["#5f3454","#142831","#322c48"][index],drawings[index]]
+    var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="220" height="120"><rect width="220" height="120" fill="%s"/>%s</svg>' % [["#5f3454","#142831","#322c48","#40283e","#83c8e3","#2d283e"][index],drawings[index]]
     var image := Image.new()
     image.load_svg_from_string(svg,2)
     return ImageTexture.create_from_image(image)
@@ -226,7 +253,7 @@ func pick_cabinet(point: Vector2) -> void:
     if t < 0: return
     var point3 := camera.position + ray*t
     if point3.y < 0 or point3.y > 2.75: return
-    for i in 3:
+    for i in TITLES.size():
         if abs(point3.x - CABINET_X[i]) < 0.93:
             focus_index = i
             return
@@ -240,7 +267,7 @@ func _process(delta: float) -> void:
         x += float(web.hangoutX)
         z += float(web.hangoutZ)
         var requested := int(web.hangoutFocus)
-        if requested >= 0 and requested < 3:
+        if requested >= 0 and requested < TITLES.size():
             focus_index = requested
             web.hangoutFocus = -1
     if abs(x)+abs(z) > 0.001:
@@ -324,7 +351,7 @@ func update_roommates(dt: float) -> void:
 func update_selection() -> void:
     var winner := 0
     var score := -INF
-    for i in 3:
+    for i in TITLES.size():
         var to_cabinet := Vector3(CABINET_X[i],EYE_HEIGHT,CABINET_Z) - camera.position
         var value := (-camera.transform.basis.z).dot(to_cabinet.normalized()) - 0.022*to_cabinet.length()
         if value > score:
