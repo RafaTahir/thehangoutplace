@@ -1,5 +1,4 @@
-const configUrl = '/club-config.js';
-const config = () => import(/* @vite-ignore */ configUrl);
+import { projectUrl, publishableKey } from './club-config.js';
 const storageKey = 'hangout.guest.v1';
 
 function guestPass() {
@@ -20,7 +19,6 @@ async function rpc(method, parameters = {}) {
   const token = guestPass();
   let response;
   try {
-    const { projectUrl, publishableKey } = await config();
     response = await fetch(projectUrl + '/rest/v1/rpc/club_' + method, {
       method: 'POST',
       headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
