@@ -374,19 +374,22 @@ async function startRun(id, practice = false, race = null) {
   if (status) status.textContent = "Opening cabinet…";
   let run, engine;
   try {
-    [engine, run] = await Promise.all([
-      import("./games.js"),
-      race ? race.run : practice ? null : club.beginRun(id, room?.code ?? null),
-    ]);
+    engine = await import("./games.js");
   } catch (e) {
     if (version !== modalVersion) return;
+    const feedback = `The game files couldn’t load. Check your connection and refresh the arcade. <button class="link-btn" data-act="reload:${id}">Refresh arcade</button>`;
     if (race) {
-      dialog(
-        `<div class="empty"><h3>Couldn’t load the race.</h3><p>${esc(e.message)}</p>${btn("race:" + race.raceId, "Back to race")}</div>`,
-        "race",
-      );
-      return;
+      dialog(`<div class="empty" role="alert">${feedback}</div>`, "race");
+    } else if (status) {
+      status.innerHTML = feedback;
     }
+    return;
+  }
+  if (version !== modalVersion) return;
+  try {
+    run = race ? race.run : practice ? null : await club.beginRun(id, room?.code ?? null);
+  } catch (e) {
+    if (version !== modalVersion) return;
     if (button) button.disabled = false;
     if (status)
       status.innerHTML = `${esc(e.message)} <button class="link-btn" data-act="practice:${id}">Play an unranked practice run</button>`;
@@ -620,6 +623,12 @@ document.addEventListener("click", async (ev) => {
   if (!el) return;
   const [act, arg] = el.dataset.act.split(":");
   if (act === "go") navigate(arg);
+  else if (act === "reload") {
+    if (byId[arg] && !new URLSearchParams(location.search).has("race")) {
+      try { sessionStorage.setItem("hop.reopen-cabinet", arg); } catch {}
+    }
+    location.reload();
+  }
   else if (act === "walk") openFloor();
   else if (act === "race" && room && arg) openRace(arg);
   else if (act === "race") startFriendRace();
@@ -838,4 +847,9 @@ route();
       if (h) h.textContent = profile?.handle || "Guest player";
     }
   }
+  try {
+    const reopen = sessionStorage.getItem("hop.reopen-cabinet");
+    sessionStorage.removeItem("hop.reopen-cabinet");
+    if (!modalType && byId[reopen]) openGame(reopen);
+  } catch {}
 })();

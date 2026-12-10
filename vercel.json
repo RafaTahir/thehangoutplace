@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/assets/games-:hash([A-Za-z0-9_-]+).js",
+      "destination": "/assets/arcade-engine-v1.js"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/arcade-engine-v1.js",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    },
+    {
+      "source": "/",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    }
+  ]
+}
