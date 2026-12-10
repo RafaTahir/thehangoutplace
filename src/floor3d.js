@@ -1,7 +1,8 @@
 import { cabinets } from './cabinets.js';
+import { getProfile, updatePresence } from './club.js';
 import './floor3d.css';
 
-export async function startFloor({ container, onPlay, onClose }) {
+export async function startFloor({ container, onPlay, onClose, roomCode = null }) {
   const root = document.createElement('div');
   root.className = 'walk-floor';
   root.innerHTML = `
@@ -38,6 +39,45 @@ export async function startFloor({ container, onPlay, onClose }) {
   let ready = false;
   const send = (type, value = {}) => frame.contentWindow?.postMessage({ floor: true, type, ...value }, location.origin);
 
+  const badge = root.querySelector('.walk-floor__engine');
+  let presenceTimer;
+  let latestPose;
+  let lastSnapshot = 0;
+
+  async function refreshPresence() {
+    if (closed) return;
+    if (latestPose && !document.hidden) {
+      try {
+        const snapshot = await updatePresence(roomCode, latestPose);
+        if (closed) return;
+        send('peers', { peers: snapshot.peers });
+        lastSnapshot = Date.now();
+        badge.textContent = snapshot.online === 1 ? '1 IN CLUB' : snapshot.online + ' IN CLUB';
+      } catch {
+        if (closed) return;
+        badge.textContent = 'CLUB CONNECTION PAUSED';
+        if (Date.now() - lastSnapshot > 12000) send('peers', { peers: [] });
+      }
+    }
+    if (!closed) presenceTimer = setTimeout(refreshPresence, 1500);
+  }
+
+  async function startPresence() {
+    if (!roomCode) return;
+    badge.textContent = 'CONNECTING TO CLUB';
+    badge.setAttribute('role', 'status');
+    let spawn = 0;
+    try {
+      const profile = await getProfile();
+      spawn = parseInt(profile.id.slice(0, 8), 16);
+    } catch {
+      // A later heartbeat can reconnect with the saved guest pass.
+    }
+    if (closed) return;
+    send('shared', { x: ((spawn % 17) - 8) * 0.38, z: 3.0 + (Math.floor(spawn / 17) % 8) * 0.35 });
+    refreshPresence();
+  }
+
   function select(index) {
     if (!Number.isInteger(index) || !cabinets[index]) return;
     selected = index;
@@ -73,6 +113,13 @@ export async function startFloor({ container, onPlay, onClose }) {
       loading.hidden = true;
       root.classList.remove('walk-floor--unavailable');
       root.dataset.ready = 'true';
+      startPresence();
+    }
+    if (type === 'pose' && roomCode) {
+      const { x, z, facing } = event.data;
+      if ([x,z,facing].every(Number.isFinite)) {
+        latestPose = { x: Math.min(5.9, Math.max(-5.9, x)), z: Math.min(6.96, Math.max(-0.11, z)), facing };
+      }
     }
     if (type === 'select') select(index);
     if (type === 'play') launch(index);
@@ -123,6 +170,7 @@ export async function startFloor({ container, onPlay, onClose }) {
     if (closed) return;
     closed = true;
     clearTimeout(timeout);
+    clearTimeout(presenceTimer);
     controller.abort();
     root.remove();
   };

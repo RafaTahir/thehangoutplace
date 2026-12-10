@@ -15,6 +15,9 @@ var drag_distance := 0.0
 var focus_index := -1
 var web
 var room_ready := false
+var sharing := false
+var pose_timer := 0.0
+var roommates := {}
 
 func _ready() -> void:
     var world := WorldEnvironment.new()
@@ -251,6 +254,72 @@ func _process(delta: float) -> void:
         heading = lerp_angle(heading,0.0,1-exp(-dt*6))
     camera.rotation = Vector3(0,heading,0)
     update_selection()
+    update_roommates(dt)
+
+func make_robot(person: Dictionary) -> Node3D:
+    var bot := Node3D.new()
+    var colors := ["#f48c72", "#79bea9", "#b99ade", "#f4cd81", "#93b1d1"]
+    var paint: String = colors[absi(str(person.id).hash()) % colors.size()]
+    add_child(bot)
+    var body := Node3D.new()
+    body.name = "Body"
+    bot.add_child(body)
+    box(body,Vector3(0,0.79,0),Vector3(0.45,0.48,0.34),paint)
+    box(body,Vector3(0,1.24,0),Vector3(0.57,0.44,0.39),paint)
+    box(body,Vector3(0,1.25,-0.202),Vector3(0.45,0.23,0.037),"#292a38")
+    for side in [-1,1]:
+        box(body,Vector3(side*0.12,1.26,-0.227),Vector3(0.081,0.055,0.018),"#c4fcef",true)
+        box(body,Vector3(side*0.33,0.80,0),Vector3(0.16,0.39,0.22),paint)
+        box(body,Vector3(side*0.14,0.34,0),Vector3(0.15,0.41,0.22),"#333039")
+        box(body,Vector3(side*0.14,0.10,-0.045),Vector3(0.21,0.16,0.34),paint)
+    box(body,Vector3(0,0.8,-0.182),Vector3(0.22,0.085,0.018),"#fff0c5",true)
+    var nameplate := label(bot,Vector3(0,1.73,0),str(person.handle),0.0039,"#fff1dc")
+    nameplate.name = "Handle"
+    nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    nameplate.outline_size = 14
+    nameplate.outline_modulate = Color("#1b1624")
+    bot.position = Vector3(float(person.x),0,float(person.z))
+    return bot
+
+func receive_peers(people: Array) -> void:
+    var active := {}
+    for person in people:
+        var id := str(person.id)
+        active[id] = true
+        if not roommates.has(id):
+            roommates[id] = {"node":make_robot(person), "goal":Vector3.ZERO, "heading":0.0}
+        var entry: Dictionary = roommates[id]
+        entry.goal = Vector3(float(person.x),0,float(person.z))
+        entry.heading = float(person.facing)
+        var node: Node3D = entry.node
+        node.get_node("Handle").text = str(person.handle)
+    for id in roommates.keys():
+        if not active.has(id):
+            roommates[id].node.queue_free()
+            roommates.erase(id)
+
+func update_roommates(dt: float) -> void:
+    if web == null or not web.hangoutShared: return
+    if not sharing:
+        sharing = true
+        camera.position.x = clampf(float(web.hangoutSpawnX),-5.9,5.9)
+        camera.position.z = clampf(float(web.hangoutSpawnZ),-0.11,6.96)
+        heading = atan2(camera.position.x,camera.position.z-CABINET_Z)
+    pose_timer -= dt
+    if pose_timer <= 0:
+        pose_timer = 0.25
+        web.hangoutPose(camera.position.x,camera.position.z,wrapf(heading,-PI,PI))
+    var packet := str(web.hangoutPeers)
+    if not packet.is_empty():
+        web.hangoutPeers = ""
+        var people = JSON.parse_string(packet)
+        if people is Array: receive_peers(people)
+    for entry in roommates.values():
+        var avatar: Node3D = entry.node
+        avatar.position = avatar.position.lerp(entry.goal,1-exp(-dt*5))
+        avatar.get_node("Body").rotation.y = lerp_angle(avatar.get_node("Body").rotation.y,float(entry.heading),1-exp(-dt*6))
+        var separation := Vector2(avatar.position.x-camera.position.x,avatar.position.z-camera.position.z).length()
+        avatar.visible = separation > 0.38
 
 func update_selection() -> void:
     var winner := 0
