@@ -1,6 +1,10 @@
 import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { cabinetModels } from './game-models.js'
+import { cabinetLighting } from './game-lighting.js'
 
 const lightDirection = new THREE.Vector3(-0.45, 0.85, 0.65).normalize()
+const skies = new Map()
 
 // The same scene and camera also drive a small triangle painter on devices without WebGL.
 export function createStage(canvas, background, haze) {
@@ -19,21 +23,20 @@ export function createStage(canvas, background, haze) {
     cone: new THREE.ConeGeometry(0.5, 1, 5),
     disc: new THREE.CylinderGeometry(0.5, 0.5, 1, 12),
     ring: new THREE.TorusGeometry(0.42, 0.072, 5, 24),
+    hoop: new THREE.TorusGeometry(0.46, 0.017, 5, 40),
   }
   let renderer
+  let lighting
   let painter
   let surface = canvas
   try {
-    const context = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'low-power' })
+    const context = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' })
     if (context) renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true })
   } catch { /* Continue with the projected canvas renderer. */ }
   if (renderer) {
     renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1))
     renderer.outputColorSpace = THREE.SRGBColorSpace
-    scene.add(new THREE.HemisphereLight(0xfff1ff, 0x896baa, 2))
-    const key = new THREE.DirectionalLight(0xfff2cf, 2.3)
-    key.position.copy(lightDirection)
-    scene.add(key)
+    lighting = cabinetLighting(renderer, scene, background)
   } else {
     painter = canvas.getContext('2d')
     if (!painter) {
@@ -51,8 +54,19 @@ export function createStage(canvas, background, haze) {
     }
   }
   let width = 1
+  const models = cabinetModels(scene, Boolean(renderer))
+  if (renderer) {
+    geometries.bevel = new RoundedBoxGeometry(1, 1, 1, 2, .055)
+    geometries.ball.dispose()
+    geometries.ball = new THREE.SphereGeometry(.5, 32, 20)
+    geometries.disc.dispose()
+    geometries.disc = new THREE.CylinderGeometry(.5, .5, 1, 32)
+  }
   let height = 1
   let used = 0
+  let currentSky
+  let loadedSky
+  let alive = true
   const faceNormal = new THREE.Vector3()
   const edge = new THREE.Vector3()
   const bg = new THREE.Color(background)
@@ -98,14 +112,17 @@ export function createStage(canvas, background, haze) {
       painter.fill()
     }
   }
-  function material(color, glow) {
-    const key = color + (glow ? 'g' : '')
+  function material(color, glow, finish = 'satin') {
+    const key = color + (glow ? 'g' : '') + finish
     if (!materials.has(key)) {
-      materials.set(key, glow ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.82 }))
+      const polish = finish === 'polished'
+      const shade = new THREE.Color(color)
+      materials.set(key, glow ? new THREE.MeshBasicMaterial({ color: renderer ? shade.multiplyScalar(1.9) : shade }) : new THREE.MeshStandardMaterial({ color, roughness: polish ? .24 : .56, metalness: polish ? .55 : .16 }))
     }
     return materials.get(key)
   }
   function shape(kind, color, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, glow = false) {
+    if (renderer && kind === 'box' && !glow && Math.min(sx,sy,sz) > .12 && Math.max(sx,sy,sz) < 6.5) kind = 'bevel'
     let mesh = meshes[used]
     if (!mesh) {
       mesh = new THREE.Mesh(geometries[kind], material(color, glow))
@@ -113,7 +130,9 @@ export function createStage(canvas, background, haze) {
       scene.add(mesh)
     }
     mesh.geometry = geometries[kind]
-    mesh.material = material(color, glow)
+    mesh.material = material(color, glow, kind === 'ball' || kind === 'ring' || kind === 'bevel' ? 'polished' : 'satin')
+    mesh.receiveShadow = !glow
+    mesh.castShadow = !glow && Math.max(sx, sy, sz) < 8 && Math.min(sx, sy, sz) > .14
     mesh.position.set(x, y, z)
     mesh.scale.set(sx, sy, sz)
     mesh.rotation.set(rx, ry, rz)
@@ -121,6 +140,7 @@ export function createStage(canvas, background, haze) {
     used++
   }
   function begin() {
+    models.begin()
     const w = Math.max(1, Math.round(canvas.clientWidth || canvas.width))
     const h = Math.max(1, Math.round(canvas.clientHeight || canvas.height))
     if (width !== w || height !== h) {
@@ -148,16 +168,40 @@ export function createStage(canvas, background, haze) {
     const t = -camera.position.z / projector.z
     return { x: camera.position.x + t * projector.x, y: camera.position.y + t * projector.y }
   }
+  function sky(id) {
+    if (!renderer) return false
+    if (currentSky === id) return loadedSky === id
+    currentSky = id
+    if (!skies.has(id)) {
+      const pending = new THREE.TextureLoader().loadAsync('/art/' + id + '.webp').then(texture => {
+        texture.mapping = THREE.EquirectangularReflectionMapping
+        texture.colorSpace = THREE.SRGBColorSpace
+        return texture
+      }).catch(() => null)
+      skies.set(id, pending)
+    }
+    skies.get(id).then(texture => {
+      if (texture && alive && currentSky === id) {
+        scene.background = texture
+        loadedSky = id
+      }
+    })
+    return false
+  }
   return {
-    shape, begin, view, screen, plane,
+    shape, model: models.draw, sky, begin, view, screen, plane,
     get aspect() { return width / height },
     get width() { return width },
     end() {
+      models.end()
       for (let i = used; i < meshes.length; i++) meshes[i].visible = false
-      if (renderer) renderer.render(scene, camera)
+      if (renderer) lighting.draw(camera)
       else paint()
     },
     dispose() {
+      alive = false
+      models.dispose()
+      lighting?.dispose()
       Object.values(geometries).forEach(g => g.dispose())
       materials.forEach(m => m.dispose())
       renderer?.dispose()
