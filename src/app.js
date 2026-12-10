@@ -43,6 +43,7 @@ try {
 let stopBoard, stopFloor, activeChallenge, shareableRun;
 let expandedBoard = false;
 let stopInitials;
+let stopRace, playingRace;
 const cleanArt = () => {
   disposers.forEach((stop) => stop?.());
   disposers = [];
@@ -76,7 +77,7 @@ function btn(act, label, ico = "arrow", cls = "primary") {
 }
 function scopePill() {
   return room
-    ? `<div class="room-bar"><span>${icon("lock", 15)} Playing in <b>${esc(room.name)}</b></span><div class="room-actions"><button data-act="club-qr">${icon("group", 15)} Invite friends</button><button data-act="leave">Public arcade ${icon("arrow", 14)}</button></div></div>`
+    ? `<div class="room-bar"><span>${icon("lock", 15)} Playing in <b>${esc(room.name)}</b></span><div class="room-actions"><button data-act="race">${icon("play", 15)} Race a friend</button><button data-act="club-qr">${icon("group", 15)} Invite friends</button><button data-act="leave">Public arcade ${icon("arrow", 14)}</button></div></div>`
     : "";
 }
 function cabinetCard(g, i) {
@@ -177,6 +178,8 @@ function toast(s) {
   t._timer = setTimeout(() => t.remove(), 3200);
 }
 function dialog(html, type) {
+  stopRace?.();
+  stopRace = null;
   stopInitials?.();
   stopInitials = null;
   if (!modalType) triggerElement = document.activeElement;
@@ -186,6 +189,7 @@ function dialog(html, type) {
     walk: "Walkable arcade",
     invite: "Share link",
     profile: "Player settings",
+    race: "Private Night Drive race",
   }[type];
   portal.innerHTML = `<div class="overlay"><section class="dialog ${type === "game" ? "game-dialog" : type === "walk" ? "walk-dialog" : ""}" role="dialog" aria-modal="true" aria-label="${label}">${type === "walk" ? "" : `<button class="x-btn" aria-label="Close" data-act="close">${icon("close", 20)}</button>`}${html}</section></div>`;
   document.body.classList.add("modal-open");
@@ -193,6 +197,15 @@ function dialog(html, type) {
   portal.querySelector(".dialog").focus({ preventScroll: true });
 }
 function closeDialog() {
+  stopRace?.();
+  stopRace = null;
+  if (playingRace) {
+    const { code, raceId } = playingRace;
+    playingRace = null;
+    import("./race-api.js")
+      .then(({ leaveRace }) => leaveRace(code, raceId))
+      .catch((error) => toast(error.message));
+  }
   stopInitials?.();
   stopInitials = null;
   modalVersion++;
@@ -206,6 +219,42 @@ function closeDialog() {
   if (triggerElement?.isConnected)
     triggerElement.focus({ preventScroll: true });
   if (page === "boards") refreshBoard(true);
+}
+async function openRace(raceId = null) {
+  if (!room) return;
+  const version = ++modalVersion;
+  const raceRoom = room;
+  dialog(
+    '<div class="race-host"><div class="empty">Opening race…</div></div>',
+    "race",
+  );
+  const container = portal.querySelector(".race-host");
+  void import("./games.js").catch(() => {});
+  try {
+    const { startRaceView } = await import("./race-view.js");
+    if (version !== modalVersion) return;
+    stopRace = startRaceView({
+      container,
+      room: raceRoom,
+      raceId,
+      onClose: closeDialog,
+      onReady: (id) => {
+        if (version !== modalVersion) return;
+        const url = new URL(location.pathname, location.origin);
+        url.searchParams.set("club", raceRoom.code);
+        url.searchParams.set("race", id);
+        url.hash = page;
+        history.replaceState({}, "", url);
+      },
+      onPlay: (session) => {
+        if (version !== modalVersion) return;
+        startRun("drive", false, { ...session, code: raceRoom.code });
+      },
+    });
+  } catch (error) {
+    if (version === modalVersion)
+      container.innerHTML = `<div class="empty">${esc(error.message)} ${btn("close", "Back to club")}</div>`;
+  }
 }
 async function openFloor() {
   const version = ++modalVersion;
@@ -268,7 +317,7 @@ function openGame(id) {
       <h2>${g.title}</h2><p>${g.desc}</p>
       ${challenge ? `<div class="challenge-strip">${icon("cup")} Beat ${esc(challenge.handle)}’s <b>${num(challenge.score)}</b></div>` : ""}
       <div class="controls-note"><b>CONTROLS</b>${g.controls}</div>
-      <div class="intro-actions">${btn("start:" + id, "Start run", "play")}<span class="cabinet-record"></span></div>
+      <div class="intro-actions">${btn("start:" + id, "Start run", "play")}${room && id === "drive" ? btn("race", "Race a friend", "group", "secondary") : ""}<span class="cabinet-record"></span></div>
       <p class="inline-status" role="status"></p>
     </div>`,
     "game",
@@ -285,7 +334,7 @@ function openGame(id) {
     })
     .catch(() => {});
 }
-async function startRun(id, practice = false) {
+async function startRun(id, practice = false, race = null) {
   const version = ++modalVersion;
   const g = byId[id],
     button = portal.querySelector(".game-intro .button"),
@@ -296,19 +345,27 @@ async function startRun(id, practice = false) {
   try {
     [engine, run] = await Promise.all([
       import("./games.js"),
-      practice ? Promise.resolve(null) : club.beginRun(id, room?.code ?? null),
+      race ? race.run : practice ? null : club.beginRun(id, room?.code ?? null),
     ]);
   } catch (e) {
     if (version !== modalVersion) return;
+    if (race) {
+      dialog(
+        `<div class="empty"><h3>Couldn’t load the race.</h3><p>${esc(e.message)}</p>${btn("race:" + race.raceId, "Back to race")}</div>`,
+        "race",
+      );
+      return;
+    }
     if (button) button.disabled = false;
     if (status)
       status.innerHTML = `${esc(e.message)} <button class="link-btn" data-act="practice:${id}">Play an unranked practice run</button>`;
     return;
   }
   if (version !== modalVersion) return;
+  playingRace = race;
   cue(400);
   dialog(
-    `<div class="game-top"><div class="eyebrow">${practice ? "PRACTICE" : esc(room?.name || "PUBLIC ARCADE")}</div><h2>${g.title}</h2></div><div class="game-hud"><span>SCORE <b id="hud-score">0</b></span><span id="hud-detail"></span><button data-act="sound" id="sound" aria-label="${audioEnabled ? "Mute" : "Enable sound"}">${icon(audioEnabled ? "sound" : "muted", 16)}</button></div><div class="canvas-frame"><canvas tabindex="0" aria-label="${g.title} playfield. ${g.controls}"></canvas></div><div class="game-hint">${g.controls}</div>`,
+    `<div class="game-top"><div class="eyebrow">${race ? "HEAD-TO-HEAD / " : ""}${practice ? "PRACTICE" : esc(room?.name || "PUBLIC ARCADE")}</div><h2>${g.title}</h2></div><div class="game-hud"><span>SCORE <b id="hud-score">0</b></span><span id="hud-detail"></span><button data-act="sound" id="sound" aria-label="${audioEnabled ? "Mute" : "Enable sound"}">${icon(audioEnabled ? "sound" : "muted", 16)}</button></div><div class="canvas-frame"><canvas tabindex="0" aria-label="${g.title} playfield. ${g.controls}"></canvas></div><div class="game-hint">${g.controls}${race ? " · Leaving forfeits this race." : ""}</div>`,
     "game",
   );
   const canvas = portal.querySelector("canvas");
@@ -319,6 +376,7 @@ async function startRun(id, practice = false) {
     endGame = engine.startGame({
       id,
       canvas,
+      seed: race?.seed,
       onHud: ({ score, detail }) => {
         if (version !== modalVersion) return;
         if (
@@ -334,23 +392,30 @@ async function startRun(id, practice = false) {
       onFinish: ({ score }) => {
         if (ended || version !== modalVersion) return;
         ended = true;
-        queueMicrotask(() => finish(id, run, score, version));
+        playingRace = null;
+        queueMicrotask(() => finish(id, run, score, version, race));
       },
     });
   } catch (e) {
+    if (race) {
+      closeDialog();
+      toast("Could not open the race. " + e.message);
+      openRace(race.raceId);
+      return;
+    }
     openGame(id);
     portal.querySelector(".inline-status").textContent =
       "Could not open cabinet. " + e.message;
   }
 }
-async function finish(id, run, score, version) {
+async function finish(id, run, score, version, race = null) {
   if (version !== modalVersion) return;
   endGame?.();
   endGame = null;
   cue(660);
   const g = byId[id];
   dialog(
-    `<div class="result"><div class="eyebrow">${esc(g.title)} / RUN COMPLETE</div><h2>FINAL SCORE</h2><strong class="final-score">${arcadeScore(score)}</strong><p id="save-msg" role="status">${run ? "Saving to the leaderboard…" : "Practice run · unranked"}</p><div class="result-standing"></div><div class="initials-slot"></div><div class="actions">${btn("replay:" + id, "Play again", "return")}${btn("results:" + id, "Leaderboard", "cup", "secondary")}</div></div>`,
+    `<div class="result"><div class="eyebrow">${esc(g.title)} / RUN COMPLETE</div><h2>FINAL SCORE</h2><strong class="final-score">${arcadeScore(score)}</strong><p id="save-msg" role="status">${run ? "Saving to the leaderboard…" : "Practice run · unranked"}</p><div class="result-standing"></div><div class="initials-slot"></div><div class="actions">${race ? btn("race:" + race.raceId, "View race result", "group") : btn("replay:" + id, "Play again", "return")}${btn("results:" + id, "Leaderboard", "cup", "secondary")}</div></div>`,
     "game",
   );
   if (!run) return;
@@ -485,6 +550,19 @@ function rememberRoom(r) {
   if (profile && !profile.rooms.some((x) => x.code === r.code))
     profile.rooms.unshift(r);
 }
+function enterRaceInvite(code, id) {
+  if (
+    room?.code !== code ||
+    !id ||
+    !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(id)
+  )
+    return false;
+  page = "floor";
+  history.replaceState({}, "", location.pathname + "#floor");
+  render();
+  openRace(id);
+  return true;
+}
 async function enterChallenge(code, id) {
   if (!id) return false;
   try {
@@ -511,6 +589,7 @@ document.addEventListener("click", async (ev) => {
   const [act, arg] = el.dataset.act.split(":");
   if (act === "go") navigate(arg);
   else if (act === "walk") openFloor();
+  else if (act === "race" && room) openRace(arg);
   else if (act === "public-qr")
     showQR(
       new URL(location.pathname, location.origin).href,
@@ -605,15 +684,17 @@ document.addEventListener("submit", async (e) => {
         : await club.joinRoom(parseCode(String(data.get("code"))));
       profile = await club.getProfile();
       rememberRoom(r);
-      let requestedChallenge = new URLSearchParams(location.search).get(
-        "challenge",
-      );
       if (!created) {
+        let invitation = new URLSearchParams(location.search);
         try {
-          requestedChallenge =
-            new URL(String(data.get("code"))).searchParams.get("challenge") ||
-            requestedChallenge;
+          invitation = new URL(String(data.get("code"))).searchParams;
         } catch {}
+        if (
+          invitation.get("club")?.toUpperCase() === r.code &&
+          enterRaceInvite(r.code, invitation.get("race"))
+        )
+          return;
+        const requestedChallenge = invitation.get("challenge");
         if (
           requestedChallenge &&
           (await enterChallenge(r.code, requestedChallenge))
@@ -688,6 +769,13 @@ route();
     );
     if (existing) {
       rememberRoom(existing);
+      if (
+        enterRaceInvite(
+          existing.code,
+          new URLSearchParams(location.search).get("race"),
+        )
+      )
+        return;
       if (
         await enterChallenge(
           existing.code,
