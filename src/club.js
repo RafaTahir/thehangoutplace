@@ -44,3 +44,4 @@ export const joinRoom = code => rpc('join_room', { p_code: code });
 export const getBoard = (game, code = null) => rpc('board', { p_game: game, p_code: code });
 export const beginRun = (game, code = null) => rpc('begin_run', { p_game: game, p_code: code });
 export const finishRun = (run, score) => rpc('finish_run', { p_run: run.id, p_score: score });
+export const getChallenge = (code, id) => rpc('challenge', { p_code: code, p_run: id });
