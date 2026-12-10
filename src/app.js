@@ -11,6 +11,7 @@ import { mountArcadeArt } from "./arcade-art.js";
 import * as club from "./club.js";
 import { makeChallengeLink, readChallenge } from "./challenges.js";
 import { arcadeScore, personalStanding, rankingTable } from "./high-scores.js";
+import { showHomeVideo } from "./home-video.js";
 
 const app = document.querySelector("#app");
 const portal = document.querySelector("#portal");
@@ -44,6 +45,11 @@ let stopBoard, stopFloor, activeChallenge, shareableRun;
 let expandedBoard = false;
 let stopInitials;
 let stopRace, playingRace;
+const landingParams = new URLSearchParams(location.search);
+let pendingInviteOrCabinet = landingParams.has("club") || landingParams.has("play");
+function syncHomeVideo() {
+  showHomeVideo(page === "floor" && !room && !modalType && !pendingInviteOrCabinet);
+}
 const cleanArt = () => {
   disposers.forEach((stop) => stop?.());
   disposers = [];
@@ -137,6 +143,7 @@ function render() {
         : floor()) +
     `<footer class="wrap"><span><img src="/mark.svg" alt=""> THE HANG OUT PLACE</span><button class="footer-share" data-act="public-qr">${icon("ticket", 15)} Share arcade</button></footer>`;
   drawArt();
+  syncHomeVideo();
   if (page === "boards") {
     refreshBoard();
     const boardElement = document.querySelector("#scores");
@@ -184,6 +191,7 @@ function dialog(html, type) {
   stopInitials = null;
   if (!modalType) triggerElement = document.activeElement;
   modalType = type;
+  syncHomeVideo();
   const label = {
     game: "Arcade cabinet",
     walk: "Walkable arcade",
@@ -216,6 +224,7 @@ function closeDialog() {
   modalType = "";
   portal.innerHTML = "";
   document.body.classList.remove("modal-open");
+  syncHomeVideo();
   if (triggerElement?.isConnected)
     triggerElement.focus({ preventScroll: true });
   if (page === "boards") refreshBoard(true);
@@ -859,4 +868,7 @@ route();
     const requested = reopen || (!invite && new URLSearchParams(location.search).get("play"));
     if (!modalType && Object.hasOwn(byId, requested)) openGame(requested);
   } catch {}
-})();
+})().finally(() => {
+  pendingInviteOrCabinet = false;
+  syncHomeVideo();
+});

@@ -696,6 +696,54 @@ output {
 .modal-open {
   overflow: hidden;
 }
+.home-video {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 8;
+  width: min(360px, calc(100vw - 36px), 65vh);
+  overflow: hidden;
+  border: 1px solid #62574f;
+  border-radius: 12px;
+  background: #141313;
+  box-shadow: 0 8px 32px #0008;
+}
+.home-video video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.home-video-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+.home-video-close span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #161515df;
+  font: 23px/1 Arial, sans-serif;
+}
+.home-video-close:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+@media (max-width: 650px) {
+  .home-video {
+    width: min(61vw, 270px, 65vh);
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+}
 .overlay {
   position: fixed;
   inset: 0;
