@@ -6,7 +6,7 @@ A browser arcade where you can walk between six 3D cabinets, post a personal bes
 
 | Cabinet | How to play |
 | --- | --- |
-| **Night Drive** | Dodge traffic and collect tokens. Use the arrow keys or tap either side of the road to steer. |
+| **Night Drive** | Dodge roadblocks and collect cyan rings. Use the arrow keys or tap either side of the road to steer. |
 | **Orbit Break** | Tap orbiting drones to build a combo. Keyboard players aim with the arrows and fire with Space. |
 | **Stack Attack** | Tap or press Space to drop a moving floor. The surviving overlap becomes the foundation for the next one. |
 | **Rooftop Pinball** | Tap each side to flip. Light all three bumpers for a bonus. |

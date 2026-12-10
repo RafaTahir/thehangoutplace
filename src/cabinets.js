@@ -6,7 +6,7 @@ export const cabinets = [
     cover: "Midnight Expressway",
     accent: "#ff693d",
     icon: "wheel",
-    desc: "Dodge traffic on a neon expressway. Collect cyan rings for 45 points as the road speeds up.",
+    desc: "Dodge roadblocks on the expressway. Thread the gaps and collect cyan rings for 45 points as the road speeds up.",
     controls: "Use ← and →, or tap the left and right sides to change lanes.",
   },
   {
