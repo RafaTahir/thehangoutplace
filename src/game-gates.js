@@ -55,7 +55,7 @@ export function createGates(stage, hud, finish, seed, sound = () => {}) {
       judge("Gate missed", "#ff8c9d");
     }
     const status = time < feedbackUntil ? feedback : next >= gates.length ? "Course clear" : "Gate " + (next + 1) + "/20";
-    hud(score, status + (streak > 1 ? " · ×" + streak : "") + " · " + Math.ceil(DURATION - time) + "s");
+    hud(score, status + (streak > 1 ? " · " + streak + " streak" : "") + " · " + Math.ceil(DURATION - time) + "s");
     if (time >= DURATION) finish(score);
   }
   function render() {

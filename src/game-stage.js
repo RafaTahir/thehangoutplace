@@ -15,6 +15,8 @@ export function createStage(canvas, background, haze) {
   const aim = new THREE.Vector3()
   const projector = new THREE.Vector3()
   const meshes = []
+  const drawGroups = new Map()
+  const transform = new THREE.Object3D()
   const materials = new Map()
   const geometries = {
     box: new THREE.BoxGeometry(1, 1, 1),
@@ -125,6 +127,36 @@ export function createStage(canvas, background, haze) {
   }
   function shape(kind, color, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, glow = false) {
     if (renderer && kind === 'box' && !glow && Math.min(sx,sy,sz) > .12 && Math.max(sx,sy,sz) < 6.5) kind = 'bevel'
+    const surfaceMaterial = material(color, glow, kind === 'ball' || kind === 'ring' || kind === 'bevel' ? 'polished' : 'satin')
+    if (renderer) {
+      const casts = !glow && Math.max(sx, sy, sz) < 8 && Math.min(sx, sy, sz) > .14
+      const key = kind + ':' + surfaceMaterial.id + ':' + casts
+      let group = drawGroups.get(key)
+      if (!group) {
+        group = { batches: [], used: 0 }
+        drawGroups.set(key, group)
+      }
+      const index = group.used++
+      const limit = 64
+      const batchIndex = Math.floor(index / limit)
+      let batch = group.batches[batchIndex]
+      if (!batch) {
+        batch = new THREE.InstancedMesh(geometries[kind], surfaceMaterial, limit)
+        batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+        batch.frustumCulled = false
+        batch.receiveShadow = !glow
+        batch.castShadow = casts
+        group.batches.push(batch)
+        scene.add(batch)
+      }
+      transform.position.set(x, y, z)
+      transform.rotation.set(rx, ry, rz)
+      transform.scale.set(sx, sy, sz)
+      transform.updateMatrix()
+      batch.setMatrixAt(index % limit, transform.matrix)
+      batch.count = index % limit + 1
+      return
+    }
     let mesh = meshes[used]
     if (!mesh) {
       mesh = new THREE.Mesh(geometries[kind], material(color, glow))
@@ -132,9 +164,7 @@ export function createStage(canvas, background, haze) {
       scene.add(mesh)
     }
     mesh.geometry = geometries[kind]
-    mesh.material = material(color, glow, kind === 'ball' || kind === 'ring' || kind === 'bevel' ? 'polished' : 'satin')
-    mesh.receiveShadow = !glow
-    mesh.castShadow = !glow && Math.max(sx, sy, sz) < 8 && Math.min(sx, sy, sz) > .14
+    mesh.material = surfaceMaterial
     mesh.position.set(x, y, z)
     mesh.scale.set(sx, sy, sz)
     mesh.rotation.set(rx, ry, rz)
@@ -143,9 +173,13 @@ export function createStage(canvas, background, haze) {
   }
   function begin() {
     models.begin()
+    for (const group of drawGroups.values()) {
+      group.used = 0
+      for (const batch of group.batches) batch.count = 0
+    }
     if (renderer) {
       const now = performance.now()
-      if (!frameSampleStarted || document.hidden || now - frameSampleStarted > 3000) {
+      if (!frameSampleStarted || document.hidden) {
         frameSampleStarted = now
         frameSamples = 0
       }
@@ -154,10 +188,13 @@ export function createStage(canvas, background, haze) {
       if (elapsed >= 1400) {
         const frameRate = 1000 * frameSamples / elapsed
         const scale = renderer.getPixelRatio()
-        if (frameRate < 26 && scale > .78) {
+        if (frameRate < 10) {
+          lighting.streamline()
+          if (scale > .70) renderer.setPixelRatio(.70)
+        } else if (frameRate < 26 && scale > .78) {
           renderer.setPixelRatio(Math.max(.78, scale * .82))
         } else if (frameRate < 15 && scale <= .78) {
-          renderer.shadowMap.enabled = false
+          lighting.streamline()
         }
         frameSampleStarted = now
         frameSamples = 0
@@ -217,6 +254,12 @@ export function createStage(canvas, background, haze) {
     get width() { return width },
     end() {
       models.end()
+      for (const group of drawGroups.values()) {
+        for (const batch of group.batches) {
+          batch.visible = batch.count > 0
+          if (batch.visible) batch.instanceMatrix.needsUpdate = true
+        }
+      }
       for (let i = used; i < meshes.length; i++) meshes[i].visible = false
       if (renderer) lighting.draw(camera)
       else paint()
@@ -225,6 +268,7 @@ export function createStage(canvas, background, haze) {
       alive = false
       models.dispose()
       lighting?.dispose()
+      for (const group of drawGroups.values()) for (const batch of group.batches) batch.dispose()
       Object.values(geometries).forEach(g => g.dispose())
       materials.forEach(m => m.dispose())
       renderer?.dispose()

@@ -83,7 +83,14 @@ export function startGame({ id, canvas, seed, raceStartTime, onCue = () => {}, o
   }
   function tick(now) {
     if (disposed || ended) return
-    const dt = previousTime === undefined ? 0 : Math.min(.5, Math.max(0, (now - previousTime) / 1000))
+    if (!fixedStep && document.hidden) {
+      previousTime = undefined
+      frame = requestAnimationFrame(tick)
+      return
+    }
+    // Forty-five seconds covers the longest cabinet. A delayed visible frame
+    // catches up once, and a hidden solo game resumes from the paused state.
+    const dt = previousTime === undefined ? 0 : Math.min(45, Math.max(0, (now - previousTime) / 1000))
     previousTime = now
     stage.begin()
     if (fixedStep) advanceRace(now)

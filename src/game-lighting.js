@@ -83,7 +83,12 @@ export function cabinetLighting(renderer, scene, background) {
   screen.add(quad)
   const orthographic = new THREE.OrthographicCamera(-1,1,1,-1,0,1)
   const size = new THREE.Vector2()
+  let cameraEffects = true
   function draw(camera) {
+    if (!cameraEffects) {
+      renderer.render(scene, camera)
+      return
+    }
     renderer.getDrawingBufferSize(size)
     if (target.width !== size.x || target.height !== size.y) {
       target.setSize(size.x, size.y)
@@ -96,6 +101,10 @@ export function cabinetLighting(renderer, scene, background) {
   }
   return {
     draw,
+    streamline() {
+      cameraEffects = false
+      renderer.shadowMap.enabled = false
+    },
     dispose() {
       alive = false
       target.dispose()

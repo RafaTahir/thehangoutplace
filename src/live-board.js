@@ -1,12 +1,12 @@
 import { createClient } from '@supabase/supabase-js'
 import { projectUrl, publishableKey } from './club-config.js'
+import { byId } from './cabinets.js'
 
 let client
 let serial = 0
-const games = new Set(['drive', 'orbit', 'stack'])
 
 export function subscribeBoard(game, _roomCode, onChange) {
-  if (!games.has(game) || typeof onChange !== 'function') return () => {}
+  if (!Object.hasOwn(byId, game) || typeof onChange !== 'function') return () => {}
   client ??= createClient(projectUrl, publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   })
