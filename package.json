@@ -13,6 +13,7 @@
     "@fontsource/dm-sans": "^5.2.0",
     "@fontsource/space-mono": "^5.2.0",
     "@supabase/supabase-js": "^2.49.0",
+    "qrcode": "^1.5.4",
     "three": "^0.180.0"
   },
   "devDependencies": {

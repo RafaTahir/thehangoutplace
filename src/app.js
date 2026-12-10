@@ -73,7 +73,7 @@ function btn(act, label, ico = "arrow", cls = "primary") {
 }
 function scopePill() {
   return room
-    ? `<div class="room-bar"><span>${icon("lock", 15)} Playing in <b>${esc(room.name)}</b></span><button data-act="leave">Return to public arcade ${icon("arrow", 14)}</button></div>`
+    ? `<div class="room-bar"><span>${icon("lock", 15)} Playing in <b>${esc(room.name)}</b></span><div class="room-actions"><button data-act="club-qr">${icon("group", 15)} Invite friends</button><button data-act="leave">Public arcade ${icon("arrow", 14)}</button></div></div>`
     : "";
 }
 function cabinetCard(g, i) {
@@ -124,7 +124,7 @@ function render() {
       : page === "clubs"
         ? clubsView()
         : floor()) +
-    '<footer class="wrap"><span><img src="/mark.svg" alt=""> THE HANG OUT PLACE</span><span>3D ARCADE CLUB</span></footer>';
+    `<footer class="wrap"><span><img src="/mark.svg" alt=""> THE HANG OUT PLACE</span><button class="footer-share" data-act="public-qr">${icon("ticket", 15)} Share arcade</button></footer>`;
   drawArt();
   if (page === "boards") {
     refreshBoard();
@@ -248,9 +248,28 @@ function openGame(id) {
       ? activeChallenge
       : null;
   dialog(
-    `<div class="game-intro" style="--accent:${g.accent}"><div class="panel-icon">${icon(g.icon, 32)}</div><div class="eyebrow">${esc(room?.name || "Public arcade")} / ${g.genre}</div><h2>${g.title}</h2><p>${g.desc}</p>${challenge ? `<div class="challenge-strip">${icon("cup")} Beat ${esc(challenge.handle)}’s <b>${num(challenge.score)}</b></div>` : ""}<div class="controls-note"><b>CONTROLS</b>${g.controls}</div>${btn("start:" + id, "Start run", "play")}<p class="inline-status" role="status"></p></div>`,
+    `<div class="cabinet-preview" aria-hidden="true"></div>
+    <div class="game-intro" style="--accent:${g.accent}">
+      <div class="eyebrow">${esc(room?.name || "Public arcade")} / ${g.genre}</div>
+      <h2>${g.title}</h2><p>${g.desc}</p>
+      ${challenge ? `<div class="challenge-strip">${icon("cup")} Beat ${esc(challenge.handle)}’s <b>${num(challenge.score)}</b></div>` : ""}
+      <div class="controls-note"><b>CONTROLS</b>${g.controls}</div>
+      <div class="intro-actions">${btn("start:" + id, "Start run", "play")}<span class="cabinet-record"></span></div>
+      <p class="inline-status" role="status"></p>
+    </div>`,
     "game",
   );
+  mountArcadeArt(portal.querySelector(".cabinet-preview"), { kind: id });
+  const record = portal.querySelector(".cabinet-record");
+  club
+    .getBoard(id, room?.code ?? null)
+    .then((rows) => {
+      if (!record.isConnected) return;
+      record.innerHTML = rows.length
+        ? `${icon("cup", 15)} Record <b>${num(rows[0].score)}</b> · ${esc(rows[0].handle)}`
+        : "First high score is up for grabs.";
+    })
+    .catch(() => {});
 }
 async function startRun(id, practice = false) {
   const version = ++modalVersion;
@@ -386,6 +405,24 @@ function parseCode(s) {
 async function copyInvite(code) {
   return copyLink(inviteUrl(code), "Club invite");
 }
+async function showQR(url, title, description) {
+  dialog(
+    `<div class="join-poster"><div class="eyebrow">${icon("ticket", 16)} ARCADE PASS</div><h2>${esc(title)}</h2><p>${esc(description)}</p><div class="qr-paper"><canvas role="img" aria-label="Scannable arcade link"></canvas></div><label for="share-url">Share link</label><input id="share-url" readonly value="${esc(url)}">${btn("copy-poster", "Copy link", "copy")}</div>`,
+    "invite",
+  );
+  const paper = portal.querySelector(".qr-paper");
+  try {
+    const { toCanvas } = await import("qrcode");
+    if (paper.isConnected)
+      await toCanvas(paper.querySelector("canvas"), url, {
+        width: 220,
+        margin: 4,
+        color: { dark: "#191815", light: "#fbf7ed" },
+      });
+  } catch {
+    paper.hidden = true;
+  }
+}
 async function copyLink(url, title) {
   try {
     await navigator.clipboard.writeText(url);
@@ -431,7 +468,28 @@ document.addEventListener("click", async (ev) => {
   const [act, arg] = el.dataset.act.split(":");
   if (act === "go") navigate(arg);
   else if (act === "walk") openFloor();
-  else if (act === "challenge" && shareableRun)
+  else if (act === "public-qr")
+    showQR(
+      new URL(location.pathname, location.origin).href,
+      "Play the arcade",
+      "Scan with your phone to enter the public floor.",
+    );
+  else if (act === "club-qr" && room)
+    showQR(
+      inviteUrl(room.code),
+      "Invite friends",
+      "Scan to join " + room.name + ". Anyone with this invite can enter.",
+    );
+  else if (act === "copy-poster") {
+    const input = portal.querySelector("#share-url");
+    try {
+      await navigator.clipboard.writeText(input.value);
+      toast("Link copied");
+    } catch {
+      input.select();
+      toast("Link selected for copying");
+    }
+  } else if (act === "challenge" && shareableRun)
     copyLink(
       makeChallengeLink(shareableRun.code, shareableRun.id),
       "Score challenge",

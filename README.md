@@ -15,9 +15,11 @@ Choose **Explore in 3D** to walk through the Godot arcade and launch a cabinet. 
 ## Play with friends
 
 1. Open **Player pass** to set the name that appears on your scores.
-2. Open **Private clubs**, create a club, and copy its invite link. Anyone holding the link can join.
+2. Open **Private clubs**, create a club, and copy its invite link or show friends the **Invite friends** QR. Anyone holding the link can join.
 3. Play a cabinet while the club name appears above the floor. Club scores have their own leaderboard.
 4. After a ranked club run, choose **Challenge a friend**. The recipient can join and play the same cabinet against that exact score.
+
+Open **Explore in 3D** while your club is selected to share the walkable room. Each connected member appears as a little arcade robot with their callsign. Room positions are available only to members, and idle presences disappear from the room after 12 seconds.
 
 ## How scores work
 

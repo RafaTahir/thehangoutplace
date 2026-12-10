@@ -1123,3 +1123,95 @@ output {
     height: 80dvh;
   }
 }
+.room-actions,
+.room-actions button,
+.footer-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.room-actions {
+  gap: 13px;
+}
+.room-actions button {
+  min-height: 32px;
+  color: #ffceba;
+}
+.footer-share {
+  color: #d2c9b8;
+  padding: 7px 2px;
+  font: 11px var(--mono);
+}
+.footer-share:hover,
+.room-actions button:hover {
+  color: var(--orange);
+}
+.join-poster h2 {
+  font: 700 45px/1 var(--display);
+  text-transform: uppercase;
+  margin: 12px 0 6px;
+}
+.join-poster p {
+  margin: 7px 0 18px;
+}
+.qr-paper {
+  background: #fbf7ed;
+  max-width: 220px;
+  aspect-ratio: 1;
+  margin: auto;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+}
+.qr-paper[hidden] {
+  display: none;
+}
+.qr-paper canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+.join-poster .button {
+  margin-top: 14px;
+}
+.cabinet-preview {
+  height: clamp(100px, 17dvh, 160px);
+  position: relative;
+  overflow: hidden;
+}
+.cabinet-preview svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.cabinet-preview + .game-intro {
+  padding-block: 24px 18px;
+}
+.cabinet-preview + .game-intro h2 {
+  font-size: clamp(40px, 5.5vw, 68px);
+}
+.intro-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.cabinet-record {
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+.cabinet-record svg {
+  color: var(--orange);
+}
+@media (max-height: 640px) {
+  .cabinet-preview {
+    height: 65px;
+  }
+  .cabinet-preview + .game-intro {
+    padding-block: 12px;
+  }
+}
