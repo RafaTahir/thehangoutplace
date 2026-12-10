@@ -14,6 +14,8 @@ Choose **Explore in 3D** to walk through the Godot arcade and launch a cabinet. 
 
 ## Play with friends
 
+For a head-to-head game, open **Night Drive** and choose **Race a friend**. Share the race link or QR. When your friend accepts, a five-second countdown starts both players on the same course. Choose **View race result** after the finish to see both scores. Your private race room is available again on the same browser.
+
 1. Open **Player pass** to set the name that appears on your scores.
 2. Open **Private clubs**, create a club, and copy its invite link or show friends the **Invite friends** QR. Anyone holding the link can join.
 3. Play a cabinet while the club name appears above the floor. Club scores have their own leaderboard.
@@ -25,7 +27,7 @@ Open **Explore in 3D** while your club is selected to share the walkable room. E
 
 Supabase Postgres stores guest identities, memberships, games, and runs. The browser starts a run through an RPC and submits its result using the returned run ID. Database functions verify ownership, club membership, elapsed-time score bounds, and whether the run has already been scored. Finishing a run twice counts once. These are lightweight checks for a casual arcade; the simulation takes place in the browser.
 
-Leaderboards rank each player's best completed score for a cabinet and scope, with shared ranks for ties. Supabase Realtime sends a game revision when rankings change. Clients fetch authorized rows for their selected board. The public change feed contains no player data or club invite codes.
+Each cabinet shows the ten highest personal scores with three-character initials and shared ranks for ties. Players can enter initials after a personal best, expand the board to 50 entries, and see their own standing. Supabase Realtime sends a game revision when rankings change. Clients fetch authorized rows for their selected board. The public change feed contains no player data or club invite codes.
 
 ## Run locally
 

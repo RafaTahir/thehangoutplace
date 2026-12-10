@@ -256,6 +256,37 @@ async function openRace(raceId = null) {
       container.innerHTML = `<div class="empty">${esc(error.message)} ${btn("close", "Back to club")}</div>`;
   }
 }
+async function startFriendRace() {
+  if (room) return openRace();
+  const version = ++modalVersion;
+  dialog(
+    '<div class="empty" role="status">Opening your private race room…</div>',
+    "race",
+  );
+  try {
+    const player = profile ?? (await club.getProfile());
+    if (version !== modalVersion) return;
+    const savedCode = localStorage.getItem("hop.hosted-race-room");
+    let hosted = player.rooms.find((entry) => entry.code === savedCode);
+    if (!hosted) {
+      hosted = await club.createRoom(
+        (player.handle + "’s race room").slice(0, 32),
+      );
+      localStorage.setItem("hop.hosted-race-room", hosted.code);
+    }
+    if (version !== modalVersion) return;
+    profile = player;
+    rememberRoom(hosted);
+    render();
+    openRace();
+  } catch (error) {
+    if (version === modalVersion)
+      dialog(
+        `<div class="empty"><h3>Couldn’t open the room.</h3><p>${esc(error.message)}</p>${btn("race", "Try again")}</div>`,
+        "race",
+      );
+  }
+}
 async function openFloor() {
   const version = ++modalVersion;
   dialog(
@@ -317,7 +348,7 @@ function openGame(id) {
       <h2>${g.title}</h2><p>${g.desc}</p>
       ${challenge ? `<div class="challenge-strip">${icon("cup")} Beat ${esc(challenge.handle)}’s <b>${num(challenge.score)}</b></div>` : ""}
       <div class="controls-note"><b>CONTROLS</b>${g.controls}</div>
-      <div class="intro-actions">${btn("start:" + id, "Start run", "play")}${room && id === "drive" ? btn("race", "Race a friend", "group", "secondary") : ""}<span class="cabinet-record"></span></div>
+      <div class="intro-actions">${btn("start:" + id, "Start run", "play")}${id === "drive" ? btn("race", "Race a friend", "group", "secondary") : ""}<span class="cabinet-record"></span></div>
       <p class="inline-status" role="status"></p>
     </div>`,
     "game",
@@ -589,7 +620,8 @@ document.addEventListener("click", async (ev) => {
   const [act, arg] = el.dataset.act.split(":");
   if (act === "go") navigate(arg);
   else if (act === "walk") openFloor();
-  else if (act === "race" && room) openRace(arg);
+  else if (act === "race" && room && arg) openRace(arg);
+  else if (act === "race") startFriendRace();
   else if (act === "public-qr")
     showQR(
       new URL(location.pathname, location.origin).href,
