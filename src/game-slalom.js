@@ -82,7 +82,7 @@ export function createSlalom(stage, hud, finish) {
     stage.view(skierX * .24, 3.95, 11.5, skierX * .16, -.14, -9, 49, 1.04)
 
     // Layered peaks and the low morning sun form the stationary horizon.
-    const panorama = stage.sky?.('alpine-panorama')
+    const panorama = stage.sky?.('alpine-panorama', 2.4)
     if (!panorama) s('ball', '#ffde9a', -18, 10.2, -69, 10, 10, 3, 0, 0, 0, true)
     const horizon = panorama || stage.model?.('slalom-massif', 0, 0, 0, 1, .81, 1)
     for (let i = 0; !horizon && i < 9; i++) {
