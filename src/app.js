@@ -408,6 +408,7 @@ async function startRun(id, practice = false, race = null) {
       id,
       canvas,
       seed: race?.seed,
+      raceStartTime: race?.raceStartTime,
       onHud: ({ score, detail }) => {
         if (version !== modalVersion) return;
         if (
